@@ -9,7 +9,6 @@ import { Ionicons } from "@expo/vector-icons";
 import SplashScreen from "../screens/SplashScreen";
 import AuthScreen from "../screens/AuthScreen";
 import HomeScreen from "../screens/HomeScreen";
-import TherapistsScreen from "../screens/TherapistsScreen";
 import HistoryScreen from "../screens/HistoryScreen";
 import ProfileScreen from "../screens/ProfileScreen";
 import TherapistDetailScreen from "../screens/TherapistDetailScreen";
@@ -17,6 +16,10 @@ import ScheduleScreen from "../screens/ScheduleScreen";
 import ChatScreen from "../screens/ChatScreen";
 import VideoCallScreen from "../screens/VideoCallScreen";
 import NotificationsScreen from "../screens/NotificationsScreen";
+import SessionDetailScreen from "../screens/SessionDetailScreen";
+import PersonalInfoScreen from "../screens/PersonalInfoScreen";
+import NotificationSettingsScreen from "../screens/NotificationSettingsScreen";
+import PrivacyScreen from "../screens/PrivacyScreen";
 
 // Import context
 import { useAuth } from "../context/AuthContext";
@@ -41,14 +44,19 @@ const MainTabNavigator = () => {
         headerShown: false,
         tabBarStyle: styles.tabBar,
         tabBarBackground: () => (
-          <BlurView intensity={80} style={styles.tabBarBackground} />
+          <BlurView
+            intensity={95}
+            tint="dark"
+            style={styles.tabBarBackground}
+          />
         ),
         tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: theme.colors.textSecondary,
+        tabBarInactiveTintColor: theme.colors.textTertiary,
         tabBarLabelStyle: {
-          fontSize: 12,
-          fontWeight: "500",
+          fontSize: 11,
+          fontWeight: "600",
           marginTop: 4,
+          marginBottom: 4,
         },
       }}
     >
@@ -59,18 +67,6 @@ const MainTabNavigator = () => {
           tabBarIcon: ({ focused }) => (
             <TabIcon
               name={focused ? "home" : "home-outline"}
-              focused={focused}
-            />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Therapists"
-        component={TherapistsScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabIcon
-              name={focused ? "people" : "people-outline"}
               focused={focused}
             />
           ),
@@ -151,6 +147,26 @@ const AppNavigator = () => {
             component={NotificationsScreen}
             options={{ presentation: "modal" }}
           />
+          <Stack.Screen
+            name="SessionDetail"
+            component={SessionDetailScreen}
+            options={{ presentation: "modal" }}
+          />
+          <Stack.Screen
+            name="PersonalInfo"
+            component={PersonalInfoScreen}
+            options={{ presentation: "modal" }}
+          />
+          <Stack.Screen
+            name="NotificationSettings"
+            component={NotificationSettingsScreen}
+            options={{ presentation: "modal" }}
+          />
+          <Stack.Screen
+            name="Privacy"
+            component={PrivacyScreen}
+            options={{ presentation: "modal" }}
+          />
         </>
       )}
     </Stack.Navigator>
@@ -163,21 +179,21 @@ const styles = StyleSheet.create({
     bottom: theme.spacing.lg,
     left: theme.spacing.lg,
     right: theme.spacing.lg,
-    height: 80,
-    borderRadius: 30,
+    height: 70,
+    borderRadius: 35,
     borderTopWidth: 0,
     backgroundColor: "transparent",
     elevation: 0,
     shadowOpacity: 0,
-    paddingBottom: theme.spacing.lg,
-    paddingTop: theme.spacing.md,
+    paddingBottom: 8,
+    paddingTop: 8,
   },
   tabBarBackground: {
     ...StyleSheet.absoluteFillObject,
-    borderRadius: 30,
-    backgroundColor: "rgba(20, 20, 20, 0.9)",
+    borderRadius: 35,
+    overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.1)",
+    borderColor: `${theme.colors.primary}40`,
   },
 });
 

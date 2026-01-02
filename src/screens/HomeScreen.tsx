@@ -1,12 +1,5 @@
 import React, { useState } from "react";
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Dimensions,
-} from "react-native";
+import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -17,30 +10,26 @@ import Text from "../components/Text";
 import Card from "../components/Card";
 import Avatar from "../components/Avatar";
 import Badge from "../components/Badge";
-import Button from "../components/Button";
 import { Therapist } from "../types";
 
-const { width } = Dimensions.get("window");
-
 /**
- * Home Screen - Therapist Selection
- * Main screen showcasing available AI therapists with search and filters
+ * Home Screen - AI Therapist Selection
+ * Showcasing AI therapists available 24/7 for instant sessions
  */
 const HomeScreen: React.FC = () => {
   const navigation = useNavigation();
   const { user } = useAuth();
-  const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
 
-  // Mock therapist data
+  // AI Therapists - Available 24/7
   const therapists: Therapist[] = [
     {
       id: "1",
       name: "Dr. Serena Chen",
       avatar: "https://i.pravatar.cc/150?img=1",
-      specialty: ["anxiety", "stress", "general"],
-      bio: "Specialized in cognitive behavioral therapy with 10+ years of experience helping people manage anxiety and stress.",
-      experience: "10+ years",
+      specialty: ["anxiety", "stress", "mindfulness"],
+      bio: "AI therapist specialized in cognitive behavioral therapy with expertise in anxiety and stress management. Available 24/7 for your support.",
+      experience: "AI Trained on 10+ years of data",
       rating: 4.9,
       totalSessions: 1240,
       languages: ["English", "Mandarin"],
@@ -56,14 +45,14 @@ const HomeScreen: React.FC = () => {
       name: "Dr. Marcus Thompson",
       avatar: "https://i.pravatar.cc/150?img=2",
       specialty: ["depression", "grief", "relationships"],
-      bio: "Compassionate therapist specializing in depression and grief counseling. Here to help you through difficult times.",
-      experience: "8+ years",
+      bio: "Compassionate AI therapist specializing in depression and grief counseling. Here to listen and help you through difficult times, anytime you need.",
+      experience: "AI Trained on 8+ years of data",
       rating: 4.8,
       totalSessions: 980,
       languages: ["English", "Spanish"],
-      isAvailableNow: false,
+      isAvailableNow: true,
       availability: {
-        isAvailableNow: false,
+        isAvailableNow: true,
         schedule: [],
       },
       personalityTraits: ["Supportive", "Calm", "Insightful"],
@@ -72,9 +61,9 @@ const HomeScreen: React.FC = () => {
       id: "3",
       name: "Dr. Aisha Patel",
       avatar: "https://i.pravatar.cc/150?img=3",
-      specialty: ["self-esteem", "trauma", "stress"],
-      bio: "Expert in trauma-informed care and building self-esteem. Creating a safe space for healing and growth.",
-      experience: "12+ years",
+      specialty: ["trauma", "self-esteem", "wellness"],
+      bio: "AI expert in trauma-informed care and building self-esteem. Creating a safe space for healing and personal growth, available whenever you need support.",
+      experience: "AI Trained on 12+ years of data",
       rating: 5.0,
       totalSessions: 1560,
       languages: ["English", "Hindi", "Gujarati"],
@@ -88,12 +77,17 @@ const HomeScreen: React.FC = () => {
   ];
 
   const filters = [
-    { id: "all", label: "All", icon: "apps" },
-    { id: "available", label: "Available Now", icon: "checkmark-circle" },
+    { id: "all", label: "All Therapists", icon: "apps" },
     { id: "anxiety", label: "Anxiety", icon: "heart" },
     { id: "depression", label: "Depression", icon: "rainy" },
     { id: "stress", label: "Stress", icon: "flash" },
+    { id: "trauma", label: "Trauma", icon: "shield" },
   ];
+
+  const filteredTherapists =
+    selectedFilter === "all"
+      ? therapists
+      : therapists.filter((t) => t.specialty.includes(selectedFilter as any));
 
   const handleTherapistPress = (therapist: Therapist) => {
     (navigation as any).navigate("TherapistDetail", { therapist });
@@ -101,6 +95,10 @@ const HomeScreen: React.FC = () => {
 
   const handleStartChat = (therapist: Therapist) => {
     (navigation as any).navigate("Chat", { therapist });
+  };
+
+  const handleStartCall = (therapist: Therapist) => {
+    (navigation as any).navigate("VideoCall", { therapist, mode: "voice" });
   };
 
   const renderTherapistCard = (therapist: Therapist) => (
@@ -115,7 +113,7 @@ const HomeScreen: React.FC = () => {
             source={therapist.avatar}
             name={therapist.name}
             size="lg"
-            status={therapist.isAvailableNow ? "online" : "offline"}
+            status="online"
           />
 
           <View style={styles.therapistInfo}>
@@ -134,9 +132,7 @@ const HomeScreen: React.FC = () => {
             </View>
           </View>
 
-          {therapist.isAvailableNow && (
-            <Badge text="Available" variant="success" size="sm" />
-          )}
+          <Badge text="Available" variant="success" size="sm" />
         </View>
 
         <Text
@@ -161,30 +157,35 @@ const HomeScreen: React.FC = () => {
         </View>
 
         <View style={styles.therapistActions}>
-          <Button
-            title="View Profile"
-            variant="ghost"
-            size="sm"
-            onPress={() => handleTherapistPress(therapist)}
+          <TouchableOpacity
             style={styles.actionButton}
-          />
-          <Button
-            title={therapist.isAvailableNow ? "Start Chat" : "Schedule"}
-            size="sm"
-            onPress={() =>
-              therapist.isAvailableNow
-                ? handleStartChat(therapist)
-                : (navigation as any).navigate("Schedule", { therapist })
-            }
-            leftIcon={
-              <Ionicons
-                name={therapist.isAvailableNow ? "chatbubble" : "calendar"}
-                size={16}
-                color={theme.colors.textPrimary}
-              />
-            }
+            onPress={(e) => {
+              e.stopPropagation();
+              handleStartChat(therapist);
+            }}
+          >
+            <Ionicons
+              name="chatbubble"
+              size={20}
+              color={theme.colors.primary}
+            />
+            <Text variant="body2" color="primary" style={styles.actionText}>
+              Chat
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
             style={styles.actionButton}
-          />
+            onPress={(e) => {
+              e.stopPropagation();
+              handleStartCall(therapist);
+            }}
+          >
+            <Ionicons name="call" size={20} color={theme.colors.primary} />
+            <Text variant="body2" color="primary" style={styles.actionText}>
+              Voice Call
+            </Text>
+          </TouchableOpacity>
         </View>
       </Card>
     </TouchableOpacity>
@@ -213,7 +214,7 @@ const HomeScreen: React.FC = () => {
 
           <TouchableOpacity
             style={styles.notificationButton}
-            onPress={() => navigation.navigate("Notifications" as never)}
+            onPress={() => (navigation as any).navigate("Notifications")}
           >
             <Ionicons
               name="notifications-outline"
@@ -230,22 +231,22 @@ const HomeScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {/* Search Bar */}
-          <View style={styles.searchContainer}>
+          {/* Info Banner */}
+          <Card variant="glass" style={styles.infoBanner}>
             <Ionicons
-              name="search"
-              size={20}
-              color={theme.colors.textMuted}
-              style={styles.searchIcon}
+              name="information-circle"
+              size={24}
+              color={theme.colors.primary}
             />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search therapists or specialties..."
-              placeholderTextColor={theme.colors.textMuted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-          </View>
+            <View style={styles.bannerText}>
+              <Text variant="body2" weight="medium">
+                All therapists are AI-powered
+              </Text>
+              <Text variant="caption" color="secondary">
+                Available 24/7 for instant chat or voice sessions
+              </Text>
+            </View>
+          </Card>
 
           {/* Filter Pills */}
           <ScrollView
@@ -283,48 +284,24 @@ const HomeScreen: React.FC = () => {
             ))}
           </ScrollView>
 
-          {/* Quick Actions */}
-          <View style={styles.quickActions}>
-            <Card variant="glass" style={styles.quickActionCard}>
-              <Ionicons
-                name="chatbubbles"
-                size={28}
-                color={theme.colors.primary}
-              />
-              <Text variant="body2" style={styles.quickActionText}>
-                Instant Chat
-              </Text>
-            </Card>
-
-            <Card variant="glass" style={styles.quickActionCard}>
-              <Ionicons name="call" size={28} color={theme.colors.primary} />
-              <Text variant="body2" style={styles.quickActionText}>
-                Audio Call
-              </Text>
-            </Card>
-
-            <Card variant="glass" style={styles.quickActionCard}>
-              <Ionicons
-                name="calendar"
-                size={28}
-                color={theme.colors.primary}
-              />
-              <Text variant="body2" style={styles.quickActionText}>
-                Schedule
-              </Text>
-            </Card>
-          </View>
-
-          {/* Section Header */}
-          <View style={styles.sectionHeader}>
-            <Text variant="h5">Available Therapists</Text>
-            <Text variant="body2" color="secondary">
-              {therapists.length} therapists
-            </Text>
-          </View>
-
           {/* Therapists List */}
-          {therapists.map(renderTherapistCard)}
+          {filteredTherapists.length > 0 ? (
+            filteredTherapists.map(renderTherapistCard)
+          ) : (
+            <Card variant="glass" style={styles.emptyState}>
+              <Ionicons
+                name="search-outline"
+                size={48}
+                color={theme.colors.textTertiary}
+              />
+              <Text variant="h6" color="secondary" style={styles.emptyTitle}>
+                No therapists found
+              </Text>
+              <Text variant="body2" color="tertiary" align="center">
+                Try adjusting your filter
+              </Text>
+            </Card>
+          )}
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -369,24 +346,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.lg,
     paddingBottom: theme.spacing.xl,
   },
-  searchContainer: {
+  infoBanner: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: theme.colors.backgroundElevated,
-    borderRadius: theme.borderRadius.lg,
-    paddingHorizontal: theme.spacing.md,
-    marginBottom: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.border.default,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.lg,
   },
-  searchIcon: {
-    marginRight: theme.spacing[2],
-  },
-  searchInput: {
+  bannerText: {
+    marginLeft: theme.spacing.md,
     flex: 1,
-    fontSize: theme.typography.fontSizes.base,
-    color: theme.colors.textPrimary,
-    paddingVertical: theme.spacing.md,
   },
   filterScroll: {
     marginBottom: theme.spacing.lg,
@@ -411,27 +379,6 @@ const styles = StyleSheet.create({
   },
   filterLabel: {
     marginLeft: theme.spacing[1],
-  },
-  quickActions: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: theme.spacing.xl,
-  },
-  quickActionCard: {
-    flex: 1,
-    marginHorizontal: theme.spacing[1],
-    paddingVertical: theme.spacing.lg,
-    alignItems: "center",
-  },
-  quickActionText: {
-    marginTop: theme.spacing[2],
-    textAlign: "center",
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: theme.spacing.md,
   },
   therapistCard: {
     marginBottom: theme.spacing.md,
@@ -469,9 +416,33 @@ const styles = StyleSheet.create({
   therapistActions: {
     flexDirection: "row",
     gap: theme.spacing[2],
+    paddingTop: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border.default,
   },
   actionButton: {
     flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: theme.spacing.md,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: `${theme.colors.primary}15`,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
+  actionText: {
+    marginLeft: theme.spacing[1],
+    fontWeight: theme.typography.fontWeights.semibold,
+  },
+  emptyState: {
+    alignItems: "center",
+    paddingVertical: theme.spacing["2xl"],
+    marginTop: theme.spacing.xl,
+  },
+  emptyTitle: {
+    marginTop: theme.spacing.md,
+    marginBottom: theme.spacing[2],
   },
 });
 

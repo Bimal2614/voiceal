@@ -8,6 +8,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   Animated,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -17,7 +19,8 @@ import { theme } from "../theme";
 import Text from "../components/Text";
 import Card from "../components/Card";
 import Avatar from "../components/Avatar";
-import { Therapist, ChatMessage } from "../types";
+import { Therapist } from "../services/therapistService";
+import chatService, { Message } from "../services/chatService";
 
 /**
  * Chat/Therapy Session Screen
@@ -26,21 +29,23 @@ import { Therapist, ChatMessage } from "../types";
 const ChatScreen: React.FC = () => {
   const navigation = useNavigation();
   const route = useRoute();
-  const { therapist } = route.params as { therapist: Therapist };
+  const { therapist, chatId: initialChatId } = route.params as {
+    therapist: Therapist;
+    chatId?: number;
+  };
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "1",
-      text: `Hello! I'm ${therapist.name}. I'm here to support you today. How are you feeling?`,
-      timestamp: new Date(),
-      isUser: false,
-      type: "text",
-    },
-  ]);
+  const [chatId, setChatId] = useState<number | undefined>(initialChatId);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSending, setIsSending] = useState(false);
   const flatListRef = useRef<FlatList>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    loadMessages();
+  }, [chatId]);
 
   useEffect(() => {
     if (isTyping) {
@@ -63,85 +68,105 @@ const ChatScreen: React.FC = () => {
     }
   }, [isTyping]);
 
-  const handleSendMessage = () => {
-    if (inputText.trim().length === 0) return;
+  const loadMessages = async () => {
+    if (!chatId) {
+      setIsLoading(false);
+      return;
+    }
 
-    const userMessage: ChatMessage = {
-      id: Date.now().toString(),
-      text: inputText.trim(),
-      timestamp: new Date(),
-      isUser: true,
-      type: "text",
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setInputText("");
-    setIsTyping(true);
-
-    // Simulate AI response
-    setTimeout(() => {
-      const aiResponses = [
-        "I understand how you're feeling. Can you tell me more about what's on your mind?",
-        "That's a very common experience. Let's explore some strategies together.",
-        "Thank you for sharing that with me. Your feelings are valid.",
-        "It takes courage to open up. How has this been affecting your daily life?",
-        "I hear you. Would you like to try a mindfulness exercise that might help?",
-      ];
-
-      const aiMessage: ChatMessage = {
-        id: (Date.now() + 1).toString(),
-        text: aiResponses[Math.floor(Math.random() * aiResponses.length)],
-        timestamp: new Date(),
-        isUser: false,
-        type: "text",
-      };
-
-      setMessages((prev) => [...prev, aiMessage]);
-      setIsTyping(false);
-    }, 1500);
+    try {
+      setIsLoading(true);
+      const loadedMessages = await chatService.getChatMessages(chatId);
+      setMessages(loadedMessages);
+    } catch (error: any) {
+      Alert.alert("Error", error.message || "Failed to load messages");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const renderMessage = ({ item }: { item: ChatMessage }) => (
-    <View
-      style={[
-        styles.messageContainer,
-        item.isUser ? styles.userMessageContainer : styles.aiMessageContainer,
-      ]}
-    >
-      {!item.isUser && (
-        <Avatar
-          source={therapist.avatar}
-          name={therapist.name}
-          size="sm"
-          style={styles.avatar}
-        />
-      )}
+  const handleSendMessage = async () => {
+    if (inputText.trim().length === 0 || isSending) return;
 
-      <Card
-        variant={item.isUser ? "default" : "glass"}
+    const messageText = inputText.trim();
+    setInputText("");
+    setIsSending(true);
+    setIsTyping(true);
+
+    try {
+      const response = await chatService.sendMessage({
+        message: messageText,
+        chat_id: chatId,
+        therapist_id: therapist.id,
+      });
+
+      // Update chat ID if this is a new chat
+      if (!chatId) {
+        setChatId(response.chat_id);
+      }
+
+      // Add both messages to the list
+      setMessages((prev) => [
+        ...prev,
+        response.user_message,
+        response.assistant_message,
+      ]);
+    } catch (error: any) {
+      Alert.alert("Error", error.message || "Failed to send message");
+      // Restore the input text on error
+      setInputText(messageText);
+    } finally {
+      setIsSending(false);
+      setIsTyping(false);
+    }
+  };
+
+  const renderMessage = ({ item }: { item: Message }) => {
+    const isUser = item.role === "user";
+    const timestamp = new Date(item.timestamp);
+
+    return (
+      <View
         style={[
-          styles.messageBubble,
-          item.isUser ? styles.userBubble : styles.aiBubble,
+          styles.messageContainer,
+          isUser ? styles.userMessageContainer : styles.aiMessageContainer,
         ]}
       >
-        <Text
-          variant="body1"
-          color={item.isUser ? "primary" : "secondary"}
-          style={styles.messageText}
-        >
-          {item.text}
-        </Text>
-        <Text variant="caption" color="tertiary" style={styles.timestamp}>
-          {item.timestamp.toLocaleTimeString("en-US", {
-            hour: "numeric",
-            minute: "2-digit",
-          })}
-        </Text>
-      </Card>
+        {!isUser && (
+          <Avatar
+            source={therapist.avatar_url || undefined}
+            name={therapist.name}
+            size="sm"
+            style={styles.avatar}
+          />
+        )}
 
-      {item.isUser && <View style={styles.avatarPlaceholder} />}
-    </View>
-  );
+        <Card
+          variant={isUser ? "default" : "glass"}
+          style={[
+            styles.messageBubble,
+            isUser ? styles.userBubble : styles.aiBubble,
+          ]}
+        >
+          <Text
+            variant="body1"
+            color={isUser ? "primary" : "secondary"}
+            style={styles.messageText}
+          >
+            {item.content}
+          </Text>
+          <Text variant="caption" color="tertiary" style={styles.timestamp}>
+            {timestamp.toLocaleTimeString("en-US", {
+              hour: "numeric",
+              minute: "2-digit",
+            })}
+          </Text>
+        </Card>
+
+        {isUser && <View style={styles.avatarPlaceholder} />}
+      </View>
+    );
+  };
 
   const renderTypingIndicator = () => {
     if (!isTyping) return null;
@@ -168,6 +193,13 @@ const ChatScreen: React.FC = () => {
       <StatusBar style="light" />
 
       <SafeAreaView style={styles.safeArea}>
+        {/* Loading Indicator */}
+        {isLoading && (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+          </View>
+        )}
+
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity
@@ -183,7 +215,7 @@ const ChatScreen: React.FC = () => {
 
           <View style={styles.therapistHeader}>
             <Avatar
-              source={therapist.avatar}
+              source={therapist.avatar_url || undefined}
               name={therapist.name}
               size="sm"
               status="online"
@@ -193,7 +225,7 @@ const ChatScreen: React.FC = () => {
                 {therapist.name}
               </Text>
               <Text variant="caption" color="secondary">
-                Active now
+                {therapist.specialization || "Active now"}
               </Text>
             </View>
           </View>
@@ -242,20 +274,29 @@ const ChatScreen: React.FC = () => {
               <TouchableOpacity
                 style={[
                   styles.sendButton,
-                  inputText.trim().length > 0 && styles.sendButtonActive,
+                  inputText.trim().length > 0 &&
+                    !isSending &&
+                    styles.sendButtonActive,
                 ]}
                 onPress={handleSendMessage}
-                disabled={inputText.trim().length === 0}
+                disabled={inputText.trim().length === 0 || isSending}
               >
-                <Ionicons
-                  name="send"
-                  size={20}
-                  color={
-                    inputText.trim().length > 0
-                      ? theme.colors.textPrimary
-                      : theme.colors.textMuted
-                  }
-                />
+                {isSending ? (
+                  <ActivityIndicator
+                    size="small"
+                    color={theme.colors.textPrimary}
+                  />
+                ) : (
+                  <Ionicons
+                    name="send"
+                    size={20}
+                    color={
+                      inputText.trim().length > 0
+                        ? theme.colors.textPrimary
+                        : theme.colors.textMuted
+                    }
+                  />
+                )}
               </TouchableOpacity>
             </Card>
           </View>
@@ -272,6 +313,13 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
+  },
+  loadingContainer: {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    transform: [{ translateX: -20 }, { translateY: -20 }],
+    zIndex: 1000,
   },
   header: {
     flexDirection: "row",

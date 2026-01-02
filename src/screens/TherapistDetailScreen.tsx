@@ -181,31 +181,49 @@ const TherapistDetailScreen: React.FC = () => {
 
         {/* Bottom Actions */}
         <View style={styles.bottomActions}>
-          <Button
-            title="Schedule Session"
-            variant="secondary"
-            onPress={handleSchedule}
-            leftIcon={
-              <Ionicons
-                name="calendar"
-                size={20}
-                color={theme.colors.textPrimary}
-              />
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={() => (navigation as any).navigate("Chat", { therapist })}
+          >
+            <Ionicons
+              name="chatbubble"
+              size={24}
+              color={theme.colors.primary}
+            />
+            <Text variant="body2" color="primary" style={styles.actionLabel}>
+              Chat
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={() =>
+              (navigation as any).navigate("VideoCall", {
+                therapist,
+                mode: "voice",
+              })
             }
-            style={styles.scheduleButton}
-          />
-          <Button
-            title={therapist.isAvailableNow ? "Start Chat Now" : "Message"}
-            onPress={handleStartChat}
-            leftIcon={
-              <Ionicons
-                name="chatbubble"
-                size={20}
-                color={theme.colors.textPrimary}
-              />
+          >
+            <Ionicons name="call" size={24} color={theme.colors.primary} />
+            <Text variant="body2" color="primary" style={styles.actionLabel}>
+              Voice Call
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={() =>
+              (navigation as any).navigate("VideoCall", {
+                therapist,
+                mode: "video",
+              })
             }
-            style={styles.chatButton}
-          />
+          >
+            <Ionicons name="videocam" size={24} color={theme.colors.primary} />
+            <Text variant="body2" color="primary" style={styles.actionLabel}>
+              Video
+            </Text>
+          </TouchableOpacity>
         </View>
       </SafeAreaView>
     </View>
@@ -311,11 +329,19 @@ const styles = StyleSheet.create({
     borderTopColor: theme.colors.border.default,
     gap: theme.spacing.md,
   },
-  scheduleButton: {
+  actionBtn: {
     flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: theme.spacing.lg,
+    borderRadius: theme.borderRadius.lg,
+    backgroundColor: `${theme.colors.primary}15`,
+    borderWidth: 2,
+    borderColor: theme.colors.primary,
   },
-  chatButton: {
-    flex: 1,
+  actionLabel: {
+    marginTop: theme.spacing[1],
+    fontWeight: theme.typography.fontWeights.semibold,
   },
 });
 

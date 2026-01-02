@@ -6,7 +6,7 @@ import { theme } from "../theme";
 import Text from "../components/Text";
 
 /**
- * Video Call Screen (Placeholder)
+ * Voice Call Screen (Placeholder)
  * Will be implemented with WebRTC later
  */
 const VideoCallScreen: React.FC = () => {
@@ -15,7 +15,7 @@ const VideoCallScreen: React.FC = () => {
       <StatusBar style="light" />
       <SafeAreaView style={styles.safeArea}>
         <Text variant="h3" align="center">
-          Video Call (Coming Soon)
+          Voice Call (Coming Soon)
         </Text>
       </SafeAreaView>
     </View>

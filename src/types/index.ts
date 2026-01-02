@@ -51,6 +51,8 @@ export type TherapistSpecialty =
   | 'trauma'
   | 'self-esteem'
   | 'sleep'
+  | 'mindfulness'
+  | 'wellness'
   | 'general';
 
 export interface TherapistAvailability {
@@ -190,16 +192,17 @@ export type NavigationParamList = {
   Auth: undefined;
   Main: undefined;
   Home: undefined;
-  Therapists: undefined;
   TherapistDetail: { therapist: Therapist };
   Schedule: { therapist: Therapist };
   Chat: { therapist: Therapist; sessionId?: string };
-  VideoCall: { therapist: Therapist; sessionId?: string };
+  VideoCall: { therapist: Therapist; sessionId?: string; mode?: string };
   History: undefined;
   SessionDetail: { session: Session };
   Profile: undefined;
-  Settings: undefined;
   Notifications: undefined;
+  PersonalInfo: undefined;
+  NotificationSettings: undefined;
+  Privacy: undefined;
 };
 
 // ==================== API ====================

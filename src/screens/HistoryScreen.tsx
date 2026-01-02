@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
 import { theme } from "../theme";
 import Text from "../components/Text";
 import Card from "../components/Card";
@@ -15,6 +16,7 @@ import { Session } from "../types";
  * Shows past therapy sessions with summaries
  */
 const HistoryScreen: React.FC = () => {
+  const navigation = useNavigation();
   const [filterTab, setFilterTab] = useState<"all" | "chat" | "audio">("all");
 
   // Mock session data
@@ -118,7 +120,13 @@ const HistoryScreen: React.FC = () => {
     );
 
     return (
-      <TouchableOpacity key={session.id} activeOpacity={0.7}>
+      <TouchableOpacity
+        key={session.id}
+        activeOpacity={0.7}
+        onPress={() =>
+          (navigation as any).navigate("SessionDetail", { session })
+        }
+      >
         <Card elevated style={styles.sessionCard}>
           <View style={styles.sessionHeader}>
             <View style={styles.sessionHeaderLeft}>

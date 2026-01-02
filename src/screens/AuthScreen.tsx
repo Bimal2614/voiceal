@@ -22,15 +22,24 @@ import Card from "../components/Card";
  * Features: Email/Password & Google Sign-In
  */
 const AuthScreen: React.FC = () => {
-  const { signInWithGoogle, isLoading, error } = useAuth();
+  const {
+    signInWithGoogle,
+    signInWithEmail,
+    signUpWithEmail,
+    isLoading,
+    error,
+  } = useAuth();
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
 
   const handleEmailAuth = () => {
-    // Email auth implementation will be added later
-    console.log("Email auth:", { email, password, name });
+    if (isSignUp) {
+      signUpWithEmail(email, password, name);
+    } else {
+      signInWithEmail(email, password);
+    }
   };
 
   return (

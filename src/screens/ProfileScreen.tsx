@@ -32,13 +32,7 @@ const ProfileScreen: React.FC = () => {
         {/* Header */}
         <View style={styles.header}>
           <Text variant="h3">Profile</Text>
-          <TouchableOpacity>
-            <Ionicons
-              name="settings-outline"
-              size={24}
-              color={theme.colors.textPrimary}
-            />
-          </TouchableOpacity>
+          <View style={{ width: 40 }} />
         </View>
 
         <ScrollView
@@ -108,21 +102,23 @@ const ProfileScreen: React.FC = () => {
               title="Personal Information"
               subtitle="Update your profile details"
               leftIcon="person-outline"
-              onPress={() => {}}
+              onPress={() => (navigation as any).navigate("PersonalInfo")}
             />
 
             <ListItem
               title="Notifications"
               subtitle="Manage notification preferences"
               leftIcon="notifications-outline"
-              onPress={() => {}}
+              onPress={() =>
+                (navigation as any).navigate("NotificationSettings")
+              }
             />
 
             <ListItem
               title="Privacy & Security"
               subtitle="Control your data and privacy"
               leftIcon="shield-checkmark-outline"
-              onPress={() => {}}
+              onPress={() => (navigation as any).navigate("Privacy")}
             />
           </View>
 
@@ -133,23 +129,9 @@ const ProfileScreen: React.FC = () => {
             </Text>
 
             <ListItem
-              title="Language"
-              subtitle="English"
-              leftIcon="language-outline"
-              onPress={() => {}}
-            />
-
-            <ListItem
               title="Reminders"
               subtitle="Set session reminders"
               leftIcon="alarm-outline"
-              onPress={() => {}}
-            />
-
-            <ListItem
-              title="Appearance"
-              subtitle="Theme and display settings"
-              leftIcon="color-palette-outline"
               onPress={() => {}}
             />
           </View>
