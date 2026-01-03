@@ -30,7 +30,7 @@ export interface Therapist {
   id: string;
   name: string;
   avatar: string;
-  specialty: TherapistSpecialty[];
+  specialty: string[];
   bio: string;
   experience: string;
   rating: number;
@@ -38,6 +38,7 @@ export interface Therapist {
   languages: string[];
   availability: TherapistAvailability;
   voiceId?: string;
+  agent_id?: string;
   personalityTraits: string[];
   isAvailableNow: boolean;
 }
@@ -196,6 +197,7 @@ export type NavigationParamList = {
   Schedule: { therapist: Therapist };
   Chat: { therapist: Therapist; sessionId?: string };
   VideoCall: { therapist: Therapist; sessionId?: string; mode?: string };
+  VoiceCall: { therapist: Therapist };
   History: undefined;
   SessionDetail: { session: Session };
   Profile: undefined;

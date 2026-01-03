@@ -33,10 +33,12 @@ const AuthScreen: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
 
   const handleEmailAuth = () => {
     if (isSignUp) {
-      signUpWithEmail(email, password, name);
+      signUpWithEmail(email, password, name, phone, dateOfBirth);
     } else {
       signInWithEmail(email, password);
     }
@@ -131,6 +133,28 @@ const AuthScreen: React.FC = () => {
                   onChangeText={setName}
                   leftIcon="person-outline"
                   autoCapitalize="words"
+                />
+              )}
+
+              {isSignUp && (
+                <Input
+                  label="Phone Number"
+                  placeholder="Enter your phone number"
+                  value={phone}
+                  onChangeText={setPhone}
+                  leftIcon="call-outline"
+                  keyboardType="phone-pad"
+                />
+              )}
+
+              {isSignUp && (
+                <Input
+                  label="Date of Birth"
+                  placeholder="YYYY-MM-DD"
+                  value={dateOfBirth}
+                  onChangeText={setDateOfBirth}
+                  leftIcon="calendar-outline"
+                  keyboardType="numeric"
                 />
               )}
 

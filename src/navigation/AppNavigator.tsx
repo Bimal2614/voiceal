@@ -15,6 +15,7 @@ import TherapistDetailScreen from "../screens/TherapistDetailScreen";
 import ScheduleScreen from "../screens/ScheduleScreen";
 import ChatScreen from "../screens/ChatScreen";
 import VideoCallScreen from "../screens/VideoCallScreen";
+import VoiceCallScreen from "../screens/VoiceCallScreen";
 import NotificationsScreen from "../screens/NotificationsScreen";
 import SessionDetailScreen from "../screens/SessionDetailScreen";
 import PersonalInfoScreen from "../screens/PersonalInfoScreen";
@@ -140,6 +141,11 @@ const AppNavigator = () => {
           <Stack.Screen
             name="VideoCall"
             component={VideoCallScreen}
+            options={{ presentation: "modal" }}
+          />
+          <Stack.Screen
+            name="VoiceCall"
+            component={VoiceCallScreen}
             options={{ presentation: "modal" }}
           />
           <Stack.Screen

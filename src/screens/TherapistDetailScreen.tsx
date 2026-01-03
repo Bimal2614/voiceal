@@ -198,9 +198,8 @@ const TherapistDetailScreen: React.FC = () => {
           <TouchableOpacity
             style={styles.actionBtn}
             onPress={() =>
-              (navigation as any).navigate("VideoCall", {
+              (navigation as any).navigate("VoiceCall", {
                 therapist,
-                mode: "voice",
               })
             }
           >

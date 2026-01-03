@@ -1,9 +1,18 @@
-import React from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
+import * as ImagePicker from "expo-image-picker";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { theme } from "../theme";
 import { useAuth } from "../context/AuthContext";
 import Text from "../components/Text";
@@ -11,6 +20,7 @@ import Card from "../components/Card";
 import Avatar from "../components/Avatar";
 import ListItem from "../components/ListItem";
 import Button from "../components/Button";
+import profileService, { UserStats } from "../services/profileService";
 
 /**
  * Profile Screen
@@ -18,7 +28,93 @@ import Button from "../components/Button";
  */
 const ProfileScreen: React.FC = () => {
   const navigation = useNavigation();
-  const { user, signOut } = useAuth();
+  const { user, signOut, updateUser } = useAuth();
+  const [stats, setStats] = useState<UserStats | null>(null);
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadProfileImage();
+  }, [user?.id]);
+
+  // Reload stats when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      loadStats();
+    }, [])
+  );
+
+  const loadProfileImage = async () => {
+    try {
+      if (user?.id) {
+        const savedImage = await AsyncStorage.getItem(
+          `profile_image_${user.id}`
+        );
+        if (savedImage) {
+          setProfileImage(savedImage);
+        }
+      }
+    } catch (error) {
+      console.error("Error loading profile image:", error);
+    }
+  };
+
+  const loadStats = async () => {
+    try {
+      setIsLoadingStats(true);
+      const userStats = await profileService.getStats();
+      setStats(userStats);
+    } catch (error) {
+      console.error("Error loading stats:", error);
+    } finally {
+      setIsLoadingStats(false);
+    }
+  };
+
+  const handlePickImage = async () => {
+    try {
+      // Request permissions
+      const permissionResult =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (permissionResult.granted === false) {
+        Alert.alert(
+          "Permission Required",
+          "Please grant permission to access your photos."
+        );
+        return;
+      }
+
+      // Pick image
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        const imageUri = result.assets[0].uri;
+
+        // Save to local storage
+        if (user?.id) {
+          await AsyncStorage.setItem(`profile_image_${user.id}`, imageUri);
+          setProfileImage(imageUri);
+
+          // Update user context with local image reference
+          updateUser({
+            ...user,
+            avatar_url: imageUri,
+          });
+
+          Alert.alert("Success", "Profile image updated!");
+        }
+      }
+    } catch (error) {
+      console.error("Error picking image:", error);
+      Alert.alert("Error", "Failed to update profile image. Please try again.");
+    }
+  };
 
   const handleSignOut = async () => {
     await signOut();
@@ -42,10 +138,23 @@ const ProfileScreen: React.FC = () => {
           {/* User Info Card */}
           <Card elevated style={styles.profileCard}>
             <View style={styles.profileHeader}>
-              <Avatar source={user?.avatar} name={user?.name} size="xl" />
+              <TouchableOpacity onPress={handlePickImage}>
+                <Avatar
+                  source={profileImage || user?.avatar_url || undefined}
+                  name={user?.full_name || user?.email || "User"}
+                  size="xl"
+                />
+                <View style={styles.editIconContainer}>
+                  <Ionicons
+                    name="camera"
+                    size={16}
+                    color={theme.colors.textPrimary}
+                  />
+                </View>
+              </TouchableOpacity>
 
               <Text variant="h4" style={styles.userName}>
-                {user?.name || "User"}
+                {user?.full_name || "User"}
               </Text>
 
               <Text variant="body2" color="secondary">
@@ -56,7 +165,7 @@ const ProfileScreen: React.FC = () => {
                 title="Edit Profile"
                 variant="secondary"
                 size="sm"
-                onPress={() => {}}
+                onPress={() => (navigation as any).navigate("PersonalInfo")}
                 style={styles.editButton}
               />
             </View>
@@ -65,30 +174,48 @@ const ProfileScreen: React.FC = () => {
           {/* Stats */}
           <View style={styles.statsContainer}>
             <Card variant="glass" style={styles.statCard}>
-              <Text variant="h4" style={styles.statValue}>
-                12
-              </Text>
-              <Text variant="caption" color="tertiary">
-                Total Sessions
-              </Text>
+              {isLoadingStats ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              ) : (
+                <>
+                  <Text variant="h4" style={styles.statValue}>
+                    {stats?.total_sessions || 0}
+                  </Text>
+                  <Text variant="caption" color="tertiary">
+                    Total Sessions
+                  </Text>
+                </>
+              )}
             </Card>
 
             <Card variant="glass" style={styles.statCard}>
-              <Text variant="h4" style={styles.statValue}>
-                8.5
-              </Text>
-              <Text variant="caption" color="tertiary">
-                Avg Mood
-              </Text>
+              {isLoadingStats ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              ) : (
+                <>
+                  <Text variant="h4" style={styles.statValue}>
+                    {stats?.total_chats || 0}
+                  </Text>
+                  <Text variant="caption" color="tertiary">
+                    Total Chats
+                  </Text>
+                </>
+              )}
             </Card>
 
             <Card variant="glass" style={styles.statCard}>
-              <Text variant="h4" style={styles.statValue}>
-                45
-              </Text>
-              <Text variant="caption" color="tertiary">
-                Days Active
-              </Text>
+              {isLoadingStats ? (
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              ) : (
+                <>
+                  <Text variant="h4" style={styles.statValue}>
+                    {stats?.days_active || 0}
+                  </Text>
+                  <Text variant="caption" color="tertiary">
+                    Days Active
+                  </Text>
+                </>
+              )}
             </Card>
           </View>
 
@@ -103,36 +230,6 @@ const ProfileScreen: React.FC = () => {
               subtitle="Update your profile details"
               leftIcon="person-outline"
               onPress={() => (navigation as any).navigate("PersonalInfo")}
-            />
-
-            <ListItem
-              title="Notifications"
-              subtitle="Manage notification preferences"
-              leftIcon="notifications-outline"
-              onPress={() =>
-                (navigation as any).navigate("NotificationSettings")
-              }
-            />
-
-            <ListItem
-              title="Privacy & Security"
-              subtitle="Control your data and privacy"
-              leftIcon="shield-checkmark-outline"
-              onPress={() => (navigation as any).navigate("Privacy")}
-            />
-          </View>
-
-          {/* Preferences */}
-          <View style={styles.section}>
-            <Text variant="h6" style={styles.sectionTitle}>
-              Preferences
-            </Text>
-
-            <ListItem
-              title="Reminders"
-              subtitle="Set session reminders"
-              leftIcon="alarm-outline"
-              onPress={() => {}}
             />
           </View>
 
@@ -212,6 +309,19 @@ const styles = StyleSheet.create({
   },
   profileHeader: {
     alignItems: "center",
+  },
+  editIconContainer: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    backgroundColor: theme.colors.primary,
+    borderRadius: 12,
+    width: 24,
+    height: 24,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 2,
+    borderColor: theme.colors.backgroundElevated,
   },
   userName: {
     marginTop: theme.spacing.md,

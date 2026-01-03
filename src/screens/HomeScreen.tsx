@@ -1,5 +1,11 @@
-import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,6 +17,7 @@ import Card from "../components/Card";
 import Avatar from "../components/Avatar";
 import Badge from "../components/Badge";
 import { Therapist } from "../types";
+import therapistService from "../services/therapistService";
 
 /**
  * Home Screen - AI Therapist Selection
@@ -20,61 +27,45 @@ const HomeScreen: React.FC = () => {
   const navigation = useNavigation();
   const { user } = useAuth();
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
+  const [therapists, setTherapists] = useState<Therapist[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // AI Therapists - Available 24/7
-  const therapists: Therapist[] = [
-    {
-      id: "1",
-      name: "Dr. Serena Chen",
-      avatar: "https://i.pravatar.cc/150?img=1",
-      specialty: ["anxiety", "stress", "mindfulness"],
-      bio: "AI therapist specialized in cognitive behavioral therapy with expertise in anxiety and stress management. Available 24/7 for your support.",
-      experience: "AI Trained on 10+ years of data",
-      rating: 4.9,
-      totalSessions: 1240,
-      languages: ["English", "Mandarin"],
-      isAvailableNow: true,
-      availability: {
-        isAvailableNow: true,
-        schedule: [],
-      },
-      personalityTraits: ["Empathetic", "Patient", "Understanding"],
-    },
-    {
-      id: "2",
-      name: "Dr. Marcus Thompson",
-      avatar: "https://i.pravatar.cc/150?img=2",
-      specialty: ["depression", "grief", "relationships"],
-      bio: "Compassionate AI therapist specializing in depression and grief counseling. Here to listen and help you through difficult times, anytime you need.",
-      experience: "AI Trained on 8+ years of data",
-      rating: 4.8,
-      totalSessions: 980,
-      languages: ["English", "Spanish"],
-      isAvailableNow: true,
-      availability: {
-        isAvailableNow: true,
-        schedule: [],
-      },
-      personalityTraits: ["Supportive", "Calm", "Insightful"],
-    },
-    {
-      id: "3",
-      name: "Dr. Aisha Patel",
-      avatar: "https://i.pravatar.cc/150?img=3",
-      specialty: ["trauma", "self-esteem", "wellness"],
-      bio: "AI expert in trauma-informed care and building self-esteem. Creating a safe space for healing and personal growth, available whenever you need support.",
-      experience: "AI Trained on 12+ years of data",
-      rating: 5.0,
-      totalSessions: 1560,
-      languages: ["English", "Hindi", "Gujarati"],
-      isAvailableNow: true,
-      availability: {
-        isAvailableNow: true,
-        schedule: [],
-      },
-      personalityTraits: ["Warm", "Professional", "Encouraging"],
-    },
-  ];
+  useEffect(() => {
+    loadTherapists();
+  }, []);
+
+  const loadTherapists = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const data = await therapistService.getTherapists();
+      // Transform API data to match frontend interface
+      const transformedData = data.map((therapist: any) => ({
+        id: therapist.id,
+        name: therapist.name,
+        avatar: therapist.avatar_url || "https://i.pravatar.cc/150?img=1",
+        specialty: therapist.specialization ? [therapist.specialization] : [],
+        bio: therapist.bio || "",
+        agent_id: therapist.agent_id,
+        experience: `${therapist.experience_years || 0} years experience`,
+        rating: therapist.rating,
+        totalSessions: therapist.sessions_count,
+        languages: therapist.languages || [],
+        availability: {
+          isAvailableNow: therapist.is_active,
+          schedule: [],
+        },
+        personalityTraits: [],
+        isAvailableNow: therapist.is_active,
+      }));
+      setTherapists(transformedData);
+    } catch (err: any) {
+      setError(err.message || "Failed to load therapists");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const filters = [
     { id: "all", label: "All Therapists", icon: "apps" },
@@ -208,7 +199,10 @@ const HomeScreen: React.FC = () => {
                 : "evening"}
             </Text>
             <Text variant="h3">
-              {user?.name?.split(" ")[0] || "Welcome"} 👋
+              {user?.full_name?.split(" ")[0] ||
+                user?.email?.split("@")[0] ||
+                "Welcome"}{" "}
+              👋
             </Text>
           </View>
 
@@ -285,7 +279,40 @@ const HomeScreen: React.FC = () => {
           </ScrollView>
 
           {/* Therapists List */}
-          {filteredTherapists.length > 0 ? (
+          {isLoading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+              <Text
+                variant="body2"
+                color="secondary"
+                style={styles.loadingText}
+              >
+                Loading therapists...
+              </Text>
+            </View>
+          ) : error ? (
+            <Card variant="glass" style={styles.errorState}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={48}
+                color={theme.colors.error}
+              />
+              <Text variant="h6" color="secondary" style={styles.errorTitle}>
+                Failed to load therapists
+              </Text>
+              <Text variant="body2" color="tertiary" align="center">
+                {error}
+              </Text>
+              <TouchableOpacity
+                style={styles.retryButton}
+                onPress={loadTherapists}
+              >
+                <Text variant="body2" color="primary">
+                  Try Again
+                </Text>
+              </TouchableOpacity>
+            </Card>
+          ) : filteredTherapists.length > 0 ? (
             filteredTherapists.map(renderTherapistCard)
           ) : (
             <Card variant="glass" style={styles.emptyState}>
@@ -443,6 +470,30 @@ const styles = StyleSheet.create({
   emptyTitle: {
     marginTop: theme.spacing.md,
     marginBottom: theme.spacing[2],
+  },
+  loadingContainer: {
+    alignItems: "center",
+    paddingVertical: theme.spacing["2xl"],
+    marginTop: theme.spacing.xl,
+  },
+  loadingText: {
+    marginTop: theme.spacing.md,
+  },
+  errorState: {
+    alignItems: "center",
+    paddingVertical: theme.spacing["2xl"],
+    marginTop: theme.spacing.xl,
+  },
+  errorTitle: {
+    marginTop: theme.spacing.md,
+    marginBottom: theme.spacing[2],
+  },
+  retryButton: {
+    marginTop: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.primary,
   },
 });
 

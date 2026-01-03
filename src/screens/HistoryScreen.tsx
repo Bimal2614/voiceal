@@ -1,5 +1,11 @@
-import React, { useState } from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -9,7 +15,7 @@ import Text from "../components/Text";
 import Card from "../components/Card";
 import Avatar from "../components/Avatar";
 import Badge from "../components/Badge";
-import { Session } from "../types";
+import sessionService, { SessionSummary } from "../services/sessionService";
 
 /**
  * History Screen
@@ -17,79 +23,33 @@ import { Session } from "../types";
  */
 const HistoryScreen: React.FC = () => {
   const navigation = useNavigation();
-  const [filterTab, setFilterTab] = useState<"all" | "chat" | "audio">("all");
+  const [filterTab, setFilterTab] = useState<"all" | "chat" | "voice">("all");
+  const [sessions, setSessions] = useState<SessionSummary[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Mock session data
-  const sessions: Session[] = [
-    {
-      id: "1",
-      userId: "user1",
-      therapistId: "therapist1",
-      therapist: {
-        id: "therapist1",
-        name: "Dr. Serena Chen",
-        avatar: "https://i.pravatar.cc/150?img=1",
-        specialty: ["anxiety", "stress"],
-        bio: "",
-        experience: "10+ years",
-        rating: 4.9,
-        totalSessions: 1240,
-        languages: ["English"],
-        isAvailableNow: true,
-        availability: { isAvailableNow: true, schedule: [] },
-        personalityTraits: [],
-      },
-      type: "chat",
-      status: "completed",
-      startedAt: new Date(2024, 0, 15, 10, 0),
-      endedAt: new Date(2024, 0, 15, 10, 45),
-      duration: 45,
-      summary:
-        "Discussed stress management techniques and practiced mindfulness exercises.",
-      moodBefore: 4,
-      moodAfter: 7,
-      tags: ["stress", "mindfulness"],
-      createdAt: new Date(2024, 0, 15),
-      updatedAt: new Date(2024, 0, 15),
-    },
-    {
-      id: "2",
-      userId: "user1",
-      therapistId: "therapist2",
-      therapist: {
-        id: "therapist2",
-        name: "Dr. Marcus Thompson",
-        avatar: "https://i.pravatar.cc/150?img=2",
-        specialty: ["depression"],
-        bio: "",
-        experience: "8+ years",
-        rating: 4.8,
-        totalSessions: 980,
-        languages: ["English"],
-        isAvailableNow: false,
-        availability: { isAvailableNow: false, schedule: [] },
-        personalityTraits: [],
-      },
-      type: "audio",
-      status: "completed",
-      startedAt: new Date(2024, 0, 10, 14, 0),
-      endedAt: new Date(2024, 0, 10, 15, 0),
-      duration: 60,
-      summary:
-        "Explored coping strategies for dealing with difficult emotions.",
-      moodBefore: 3,
-      moodAfter: 6,
-      tags: ["emotions", "coping"],
-      createdAt: new Date(2024, 0, 10),
-      updatedAt: new Date(2024, 0, 10),
-    },
-  ];
+  useEffect(() => {
+    loadSessions();
+  }, [filterTab]);
 
-  const filteredSessions = sessions.filter(
-    (session) => filterTab === "all" || session.type === filterTab
-  );
+  const loadSessions = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const sessionType = filterTab === "all" ? undefined : filterTab;
+      const data = await sessionService.getSessions(sessionType);
+      setSessions(data);
+    } catch (err: any) {
+      setError(err.message || "Failed to load sessions");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-  const formatDate = (date: Date) => {
+  const filteredSessions = sessions;
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
     return date.toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -97,52 +57,43 @@ const HistoryScreen: React.FC = () => {
     });
   };
 
-  const formatTime = (date: Date) => {
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString);
     return date.toLocaleTimeString("en-US", {
       hour: "numeric",
       minute: "2-digit",
     });
   };
 
-  const getMoodImprovement = (before: number, after: number) => {
-    const improvement = after - before;
-    if (improvement > 0)
-      return { text: `+${improvement}`, color: theme.colors.success };
-    if (improvement < 0)
-      return { text: `${improvement}`, color: theme.colors.warning };
-    return { text: "0", color: theme.colors.textTertiary };
-  };
-
-  const renderSession = (session: Session) => {
-    const moodChange = getMoodImprovement(
-      session.moodBefore || 0,
-      session.moodAfter || 0
-    );
-
+  const renderSession = (session: SessionSummary) => {
     return (
       <TouchableOpacity
         key={session.id}
         activeOpacity={0.7}
         onPress={() =>
-          (navigation as any).navigate("SessionDetail", { session })
+          (navigation as any).navigate("SessionDetail", {
+            sessionId: session.id,
+          })
         }
       >
         <Card elevated style={styles.sessionCard}>
           <View style={styles.sessionHeader}>
             <View style={styles.sessionHeaderLeft}>
               <Avatar
-                source={session.therapist.avatar}
-                name={session.therapist.name}
+                source={session.therapist_avatar || undefined}
+                name={session.therapist_name}
                 size="md"
               />
 
               <View style={styles.sessionInfo}>
                 <Text variant="h6" numberOfLines={1}>
-                  {session.therapist.name}
+                  {session.therapist_name}
                 </Text>
                 <View style={styles.sessionMeta}>
                   <Ionicons
-                    name={session.type === "chat" ? "chatbubbles" : "call"}
+                    name={
+                      session.session_type === "chat" ? "chatbubbles" : "call"
+                    }
                     size={14}
                     color={theme.colors.textTertiary}
                   />
@@ -151,13 +102,24 @@ const HistoryScreen: React.FC = () => {
                     color="tertiary"
                     style={styles.metaText}
                   >
-                    {formatDate(session.startedAt!)} • {session.duration} min
+                    {formatDate(session.started_at)} •{" "}
+                    {session.duration_minutes || 0} min
                   </Text>
+                  {session.message_count !== null && (
+                    <Text variant="caption" color="tertiary">
+                      {" "}
+                      • {session.message_count} msgs
+                    </Text>
+                  )}
                 </View>
               </View>
             </View>
 
-            <Badge text={session.status} variant="success" size="sm" />
+            <Badge
+              text={session.status}
+              variant={session.status === "completed" ? "success" : "neutral"}
+              size="sm"
+            />
           </View>
 
           {session.summary && (
@@ -170,50 +132,6 @@ const HistoryScreen: React.FC = () => {
               {session.summary}
             </Text>
           )}
-
-          {session.tags && session.tags.length > 0 && (
-            <View style={styles.tagsContainer}>
-              {session.tags.map((tag) => (
-                <View key={tag} style={styles.tag}>
-                  <Text variant="caption" color="tertiary">
-                    #{tag}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-
-          <View style={styles.moodContainer}>
-            <View style={styles.moodItem}>
-              <Text variant="caption" color="tertiary">
-                Mood Before
-              </Text>
-              <View style={styles.moodValue}>
-                <Text variant="h6">{session.moodBefore}/10</Text>
-              </View>
-            </View>
-
-            <Ionicons
-              name="arrow-forward"
-              size={20}
-              color={theme.colors.textTertiary}
-            />
-
-            <View style={styles.moodItem}>
-              <Text variant="caption" color="tertiary">
-                Mood After
-              </Text>
-              <View style={styles.moodValue}>
-                <Text variant="h6">{session.moodAfter}/10</Text>
-                <Text
-                  variant="caption"
-                  style={[styles.moodChange, { color: moodChange.color }]}
-                >
-                  {moodChange.text}
-                </Text>
-              </View>
-            </View>
-          </View>
         </Card>
       </TouchableOpacity>
     );
@@ -283,15 +201,15 @@ const HistoryScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.filterTab,
-              filterTab === "audio" && styles.filterTabActive,
+              filterTab === "voice" && styles.filterTabActive,
             ]}
-            onPress={() => setFilterTab("audio")}
+            onPress={() => setFilterTab("voice")}
           >
             <Ionicons
               name="call"
               size={16}
               color={
-                filterTab === "audio"
+                filterTab === "voice"
                   ? theme.colors.textPrimary
                   : theme.colors.textTertiary
               }
@@ -299,10 +217,10 @@ const HistoryScreen: React.FC = () => {
             />
             <Text
               variant="body1"
-              color={filterTab === "audio" ? "primary" : "tertiary"}
+              color={filterTab === "voice" ? "primary" : "tertiary"}
               weight="medium"
             >
-              Audio
+              Voice
             </Text>
           </TouchableOpacity>
         </View>
@@ -312,7 +230,40 @@ const HistoryScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {filteredSessions.length > 0 ? (
+          {isLoading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+              <Text
+                variant="body2"
+                color="secondary"
+                style={styles.loadingText}
+              >
+                Loading sessions...
+              </Text>
+            </View>
+          ) : error ? (
+            <Card variant="glass" style={styles.errorState}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={48}
+                color={theme.colors.error}
+              />
+              <Text variant="h6" color="secondary" style={styles.errorTitle}>
+                Failed to load sessions
+              </Text>
+              <Text variant="body2" color="tertiary" align="center">
+                {error}
+              </Text>
+              <TouchableOpacity
+                style={styles.retryButton}
+                onPress={loadSessions}
+              >
+                <Text variant="body2" color="primary">
+                  Try Again
+                </Text>
+              </TouchableOpacity>
+            </Card>
+          ) : filteredSessions.length > 0 ? (
             filteredSessions.map(renderSession)
           ) : (
             <Card variant="glass" style={styles.emptyState}>
@@ -408,39 +359,6 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
     lineHeight: 20,
   },
-  tagsContainer: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    marginBottom: theme.spacing.md,
-  },
-  tag: {
-    backgroundColor: theme.colors.backgroundSecondary,
-    paddingHorizontal: theme.spacing[2],
-    paddingVertical: 2,
-    borderRadius: theme.borderRadius.sm,
-    marginRight: theme.spacing[1],
-    marginBottom: theme.spacing[1],
-  },
-  moodContainer: {
-    flexDirection: "row",
-    justifyContent: "space-around",
-    alignItems: "center",
-    paddingTop: theme.spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border.default,
-  },
-  moodItem: {
-    alignItems: "center",
-  },
-  moodValue: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    marginTop: theme.spacing[1],
-  },
-  moodChange: {
-    marginLeft: theme.spacing[1],
-    fontWeight: theme.typography.fontWeights.bold,
-  },
   emptyState: {
     alignItems: "center",
     paddingVertical: theme.spacing["2xl"],
@@ -449,6 +367,30 @@ const styles = StyleSheet.create({
   emptyTitle: {
     marginTop: theme.spacing.md,
     marginBottom: theme.spacing[2],
+  },
+  loadingContainer: {
+    alignItems: "center",
+    paddingVertical: theme.spacing["2xl"],
+    marginTop: theme.spacing.xl,
+  },
+  loadingText: {
+    marginTop: theme.spacing.md,
+  },
+  errorState: {
+    alignItems: "center",
+    paddingVertical: theme.spacing["2xl"],
+    marginTop: theme.spacing.xl,
+  },
+  errorTitle: {
+    marginTop: theme.spacing.md,
+    marginBottom: theme.spacing[2],
+  },
+  retryButton: {
+    marginTop: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.primary,
   },
 });
 

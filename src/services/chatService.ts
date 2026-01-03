@@ -1,9 +1,9 @@
 import apiClient from "./apiClient";
 
 export interface Message {
-  id: number;
-  chat_id: number;
-  user_id: number;
+  id: string;
+  chat_id: string;
+  user_id: string;
   content: string;
   role: "user" | "assistant" | "system";
   timestamp: string;
@@ -11,9 +11,9 @@ export interface Message {
 }
 
 export interface Chat {
-  id: number;
-  user_id: number;
-  therapist_id: number;
+  id: string;
+  user_id: string;
+  therapist_id: string;
   title: string | null;
   status: string;
   started_at: string;
@@ -23,7 +23,7 @@ export interface Chat {
 
 export interface ChatWithDetails extends Chat {
   therapist: {
-    id: number;
+    id: string;
     name: string;
     title: string | null;
     avatar_url: string | null;
@@ -35,18 +35,30 @@ export interface ChatWithDetails extends Chat {
 
 export interface ChatMessageRequest {
   message: string;
-  chat_id?: number;
-  therapist_id: number;
+  chat_id?: string;
+  therapist_id: string;
 }
 
 export interface ChatMessageResponse {
-  chat_id: number;
+  chat_id: string;
   user_message: Message;
   assistant_message: Message;
 }
 
+export interface ActiveChatResponse {
+  has_active_chat: boolean;
+  chat_id: string | null;
+  title: string | null;
+  started_at: string | null;
+  message_count: number;
+}
+
+export interface ChatCompleteRequest {
+  notes?: string;
+}
+
 class ChatService {
-  async createChat(therapistId: number, title?: string): Promise<Chat> {
+  async createChat(therapistId: string, title?: string): Promise<Chat> {
     try {
       const response = await apiClient.post<Chat>("/chats/", {
         therapist_id: therapistId,
@@ -75,7 +87,7 @@ class ChatService {
     }
   }
 
-  async getChat(chatId: number): Promise<Chat> {
+  async getChat(chatId: string): Promise<Chat> {
     try {
       const response = await apiClient.get<Chat>(`/chats/${chatId}`);
       return response.data;
@@ -88,7 +100,7 @@ class ChatService {
   }
 
   async getChatMessages(
-    chatId: number,
+    chatId: string,
     skip: number = 0,
     limit: number = 100
   ): Promise<Message[]> {
@@ -121,7 +133,7 @@ class ChatService {
     }
   }
 
-  async deleteChat(chatId: number): Promise<void> {
+  async deleteChat(chatId: string): Promise<void> {
     try {
       await apiClient.delete(`/chats/${chatId}`);
     } catch (error: any) {
@@ -129,6 +141,38 @@ class ChatService {
         throw new Error(error.response.data.detail);
       }
       throw new Error("Failed to delete chat");
+    }
+  }
+
+  async getActiveChat(therapistId: string): Promise<ActiveChatResponse> {
+    try {
+      const response = await apiClient.get<ActiveChatResponse>(
+        `/chats/active/${therapistId}`
+      );
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error("Failed to fetch active chat");
+    }
+  }
+
+  async completeChat(
+    chatId: string,
+    request?: ChatCompleteRequest
+  ): Promise<Chat> {
+    try {
+      const response = await apiClient.post<Chat>(
+        `/chats/${chatId}/complete`,
+        request || {}
+      );
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.data?.detail) {
+        throw new Error(error.response.data.detail);
+      }
+      throw new Error("Failed to complete chat");
     }
   }
 }

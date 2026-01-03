@@ -15,12 +15,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute } from "@react-navigation/native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { theme } from "../theme";
 import Text from "../components/Text";
 import Card from "../components/Card";
 import Avatar from "../components/Avatar";
+import Button from "../components/Button";
 import { Therapist } from "../services/therapistService";
-import chatService, { Message } from "../services/chatService";
+import chatService, { Message, ChatWithDetails } from "../services/chatService";
 
 /**
  * Chat/Therapy Session Screen
@@ -31,10 +33,12 @@ const ChatScreen: React.FC = () => {
   const route = useRoute();
   const { therapist, chatId: initialChatId } = route.params as {
     therapist: Therapist;
-    chatId?: number;
+    chatId?: string;
   };
 
-  const [chatId, setChatId] = useState<number | undefined>(initialChatId);
+  const [chatId, setChatId] = useState<string | undefined>(initialChatId);
+  const [chatSessions, setChatSessions] = useState<ChatWithDetails[]>([]);
+  const [showSessionSelector, setShowSessionSelector] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
   const [isTyping, setIsTyping] = useState(false);
@@ -44,8 +48,133 @@ const ChatScreen: React.FC = () => {
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    loadChatSessions();
+  }, [therapist.id]);
+
+  useEffect(() => {
     loadMessages();
   }, [chatId]);
+
+  useEffect(() => {
+    // Store current chat ID in local storage
+    if (chatId) {
+      storeChatId();
+    }
+  }, [chatId]);
+
+  const loadChatSessions = async () => {
+    try {
+      const allChats = await chatService.getChats();
+      // Filter chats for this specific therapist
+      const therapistChats = allChats.filter(
+        (chat) => chat.therapist_id === therapist.id
+      );
+      setChatSessions(therapistChats);
+
+      // If no chatId provided, check for active chat first
+      if (!initialChatId) {
+        const activeChat = await chatService.getActiveChat(therapist.id);
+        if (activeChat.has_active_chat && activeChat.chat_id) {
+          setChatId(activeChat.chat_id);
+        } else {
+          // Fallback to stored chat ID
+          const storedChatId = await AsyncStorage.getItem(
+            `chat_${therapist.id}`
+          );
+          if (
+            storedChatId &&
+            therapistChats.find((c) => c.id === storedChatId)
+          ) {
+            setChatId(storedChatId);
+          }
+        }
+      }
+    } catch (error: any) {
+      console.error("Error loading chat sessions:", error);
+    }
+  };
+
+  const storeChatId = async () => {
+    try {
+      if (chatId) {
+        await AsyncStorage.setItem(`chat_${therapist.id}`, chatId);
+      }
+    } catch (error) {
+      console.error("Error storing chat ID:", error);
+    }
+  };
+
+  const handleStartNewChat = async () => {
+    try {
+      // Check if there's an active chat first
+      if (chatId) {
+        Alert.alert(
+          "Active Chat Exists",
+          "You have an active chat. Please complete it before starting a new one.",
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Complete Current Chat",
+              onPress: handleCompleteChat,
+            },
+          ]
+        );
+        return;
+      }
+
+      // Clear current chat
+      setChatId(undefined);
+      setMessages([]);
+      await AsyncStorage.removeItem(`chat_${therapist.id}`);
+      setShowSessionSelector(false);
+      Alert.alert("New Chat", "Send a message to start a new conversation.");
+    } catch (error: any) {
+      Alert.alert("Error", error.message || "Failed to start new chat");
+    }
+  };
+
+  const handleCompleteChat = async () => {
+    if (!chatId) {
+      Alert.alert("No Active Chat", "There is no active chat to complete.");
+      return;
+    }
+
+    Alert.alert(
+      "Complete Chat",
+      "Are you sure you want to complete this chat session? You won't be able to send more messages.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Complete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await chatService.completeChat(chatId);
+              Alert.alert(
+                "Chat Completed",
+                "This chat session has been completed. You can start a new session now."
+              );
+              // Reload chat sessions
+              await loadChatSessions();
+              // Clear current chat
+              setChatId(undefined);
+              setMessages([]);
+              await AsyncStorage.removeItem(`chat_${therapist.id}`);
+            } catch (error: any) {
+              Alert.alert("Error", error.message || "Failed to complete chat");
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleSelectChat = (selectedChatId: string) => {
+    // Clear messages before switching to avoid showing stale data
+    setMessages([]);
+    setChatId(selectedChatId);
+    setShowSessionSelector(false);
+  };
 
   useEffect(() => {
     if (isTyping) {
@@ -91,6 +220,21 @@ const ChatScreen: React.FC = () => {
     const messageText = inputText.trim();
     setInputText("");
     setIsSending(true);
+
+    // Create temporary user message and add to UI immediately
+    const tempUserMessage: Message = {
+      id: `temp-${Date.now()}`,
+      chat_id: chatId || "",
+      user_id: "",
+      content: messageText,
+      role: "user",
+      timestamp: new Date().toISOString(),
+    };
+
+    // Add user message to list immediately for instant feedback
+    setMessages((prev) => [...prev, tempUserMessage]);
+
+    // Show typing indicator for assistant
     setIsTyping(true);
 
     try {
@@ -105,13 +249,22 @@ const ChatScreen: React.FC = () => {
         setChatId(response.chat_id);
       }
 
-      // Add both messages to the list
-      setMessages((prev) => [
-        ...prev,
-        response.user_message,
-        response.assistant_message,
-      ]);
+      // Replace temp message with actual user message and add assistant message
+      setMessages((prev) => {
+        // Remove the temporary message
+        const withoutTemp = prev.filter((msg) => msg.id !== tempUserMessage.id);
+        // Add both actual messages from response
+        return [
+          ...withoutTemp,
+          response.user_message,
+          response.assistant_message,
+        ];
+      });
     } catch (error: any) {
+      // Remove the temporary message on error
+      setMessages((prev) =>
+        prev.filter((msg) => msg.id !== tempUserMessage.id)
+      );
       Alert.alert("Error", error.message || "Failed to send message");
       // Restore the input text on error
       setInputText(messageText);
@@ -174,7 +327,7 @@ const ChatScreen: React.FC = () => {
     return (
       <View style={[styles.messageContainer, styles.aiMessageContainer]}>
         <Avatar
-          source={therapist.avatar}
+          source={therapist.avatar_url || undefined}
           name={therapist.name}
           size="sm"
           style={styles.avatar}
@@ -230,14 +383,97 @@ const ChatScreen: React.FC = () => {
             </View>
           </View>
 
-          <TouchableOpacity style={styles.menuButton}>
-            <Ionicons
-              name="ellipsis-vertical"
-              size={24}
-              color={theme.colors.textPrimary}
-            />
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            {chatId && (
+              <TouchableOpacity
+                style={styles.completeButton}
+                onPress={handleCompleteChat}
+              >
+                <Ionicons
+                  name="checkmark-circle-outline"
+                  size={24}
+                  color={theme.colors.primary}
+                />
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity
+              style={styles.menuButton}
+              onPress={() => setShowSessionSelector(!showSessionSelector)}
+            >
+              <Ionicons
+                name="ellipsis-vertical"
+                size={24}
+                color={theme.colors.textPrimary}
+              />
+            </TouchableOpacity>
+          </View>
         </View>
+
+        {/* Session Selector */}
+        {showSessionSelector && (
+          <Card variant="glass" style={styles.sessionSelector}>
+            <View style={styles.sessionSelectorHeader}>
+              <Text variant="h6">Chat Sessions</Text>
+              <TouchableOpacity onPress={() => setShowSessionSelector(false)}>
+                <Ionicons
+                  name="close"
+                  size={24}
+                  color={theme.colors.textPrimary}
+                />
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              style={styles.newChatButton}
+              onPress={handleStartNewChat}
+            >
+              <Ionicons
+                name="add-circle-outline"
+                size={20}
+                color={theme.colors.primary}
+              />
+              <Text variant="body1" style={styles.newChatText}>
+                Start New Chat
+              </Text>
+            </TouchableOpacity>
+
+            <View style={styles.sessionList}>
+              {chatSessions.length === 0 ? (
+                <Text variant="body2" color="tertiary" align="center">
+                  No previous sessions
+                </Text>
+              ) : (
+                chatSessions.map((session) => (
+                  <TouchableOpacity
+                    key={session.id}
+                    style={[
+                      styles.sessionItem,
+                      session.id === chatId && styles.sessionItemActive,
+                    ]}
+                    onPress={() => handleSelectChat(session.id)}
+                  >
+                    <View style={styles.sessionItemContent}>
+                      <Text variant="body1" weight="medium">
+                        {session.title || "Chat Session"}
+                      </Text>
+                      <Text variant="caption" color="tertiary">
+                        {new Date(session.started_at).toLocaleDateString()} •{" "}
+                        {session.message_count} messages
+                      </Text>
+                    </View>
+                    {session.id === chatId && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={20}
+                        color={theme.colors.primary}
+                      />
+                    )}
+                  </TouchableOpacity>
+                ))
+              )}
+            </View>
+          </Card>
+        )}
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -342,6 +578,15 @@ const styles = StyleSheet.create({
   therapistHeaderText: {
     marginLeft: theme.spacing.md,
   },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing[2],
+  },
+  completeButton: {
+    width: 40,
+    alignItems: "center",
+  },
   menuButton: {
     width: 40,
     alignItems: "flex-end",
@@ -427,6 +672,52 @@ const styles = StyleSheet.create({
   },
   sendButtonActive: {
     backgroundColor: theme.colors.primary,
+  },
+  sessionSelector: {
+    margin: theme.spacing.lg,
+    padding: theme.spacing.lg,
+    maxHeight: 400,
+  },
+  sessionSelectorHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: theme.spacing.md,
+  },
+  newChatButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: theme.spacing.md,
+    backgroundColor: theme.colors.backgroundElevated,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+    borderStyle: "dashed",
+    marginBottom: theme.spacing.md,
+  },
+  newChatText: {
+    marginLeft: theme.spacing[2],
+    color: theme.colors.primary,
+  },
+  sessionList: {
+    maxHeight: 250,
+  },
+  sessionItem: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: theme.spacing.md,
+    backgroundColor: theme.colors.backgroundElevated,
+    borderRadius: theme.borderRadius.md,
+    marginBottom: theme.spacing[2],
+  },
+  sessionItemActive: {
+    backgroundColor: `${theme.colors.primary}15`,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
+  sessionItemContent: {
+    flex: 1,
   },
 });
 

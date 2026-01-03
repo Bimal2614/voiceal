@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import apiClient, { STORAGE_KEYS } from "./apiClient";
 
 export interface User {
-  id: number;
+  id: string;
   email: string;
   full_name: string | null;
   phone: string | null;
@@ -24,6 +24,8 @@ export interface SignupData {
   email: string;
   password: string;
   full_name?: string;
+  phone: string;
+  date_of_birth: string;
 }
 
 export interface AuthResponse {

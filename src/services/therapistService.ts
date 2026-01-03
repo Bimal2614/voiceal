@@ -1,7 +1,7 @@
 import apiClient from "./apiClient";
 
 export interface Therapist {
-  id: number;
+  id: string;
   name: string;
   title: string | null;
   specialization: string | null;
@@ -32,7 +32,7 @@ class TherapistService {
     }
   }
 
-  async getTherapist(id: number): Promise<Therapist> {
+  async getTherapist(id: string): Promise<Therapist> {
     try {
       const response = await apiClient.get<Therapist>(`/therapists/${id}`);
       return response.data;

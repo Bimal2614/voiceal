@@ -13,6 +13,7 @@ type AuthAction =
   | { type: "AUTH_SUCCESS"; payload: User }
   | { type: "AUTH_ERROR"; payload: string }
   | { type: "AUTH_LOGOUT" }
+  | { type: "UPDATE_USER"; payload: User }
   | { type: "CLEAR_ERROR" };
 
 const initialState: AuthState = {
@@ -33,6 +34,11 @@ const authReducer = (state: AuthState, action: AuthAction): AuthState => {
         isLoading: false,
         isAuthenticated: true,
         error: null,
+      };
+    case "UPDATE_USER":
+      return {
+        ...state,
+        user: action.payload,
       };
     case "AUTH_ERROR":
       return {
@@ -56,9 +62,12 @@ interface AuthContextType extends AuthState {
   signUpWithEmail: (
     email: string,
     password: string,
-    name: string
+    name: string,
+    phone: string,
+    dateOfBirth: string
   ) => Promise<void>;
   signOut: () => Promise<void>;
+  updateUser: (user: User) => void;
   clearError: () => void;
 }
 
@@ -150,13 +159,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const signUpWithEmail = async (
     email: string,
     password: string,
-    name: string
+    name: string,
+    phone: string,
+    dateOfBirth: string
   ) => {
     try {
       dispatch({ type: "AUTH_START" });
 
       // Basic validation
-      if (!name || !email || !password) {
+      if (!name || !email || !password || !phone || !dateOfBirth) {
         dispatch({ type: "AUTH_ERROR", payload: "All fields are required" });
         return;
       }
@@ -182,6 +193,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         email,
         password,
         full_name: name,
+        phone,
+        date_of_birth: dateOfBirth,
       });
       dispatch({ type: "AUTH_SUCCESS", payload: user });
     } catch (error: any) {
@@ -207,12 +220,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     dispatch({ type: "CLEAR_ERROR" });
   };
 
+  const updateUser = (user: User) => {
+    dispatch({ type: "UPDATE_USER", payload: user });
+  };
+
   const contextValue: AuthContextType = {
     ...state,
     signInWithGoogle,
     signInWithEmail,
     signUpWithEmail,
     signOut,
+    updateUser,
     clearError,
   };
 

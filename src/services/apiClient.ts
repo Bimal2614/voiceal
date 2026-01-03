@@ -6,7 +6,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // API Configuration
 export const API_BASE_URL = __DEV__
-  ? "http://localhost:8000/api/v1" // Development
+  ? "http://192.168.29.198:8000/api/v1" // Development - Use your computer's IP
   : "https://your-production-api.com/api/v1"; // Production
 
 // Storage Keys
