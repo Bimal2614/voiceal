@@ -6,7 +6,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // API Configuration
 export const API_BASE_URL = __DEV__
-  ? "http://192.168.29.198:8000/api/v1" // Development - Use your computer's IP
+  ? "https://mindaibe-8.onrender.com/api/v1" // Development - 10.0.2.2 accesses host localhost from Android Emulator
   : "https://your-production-api.com/api/v1"; // Production
 
 // Storage Keys
@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   ACCESS_TOKEN: "@mindai_access_token",
   REFRESH_TOKEN: "@mindai_refresh_token",
   USER_DATA: "@mindai_user_data",
+  
 };
 
 // Create axios instance
