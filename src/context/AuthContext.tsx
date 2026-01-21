@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useReducer, useEffect } from "react";
 import authService, { User } from "../services/auth";
+import notificationService from "../services/notificationService";
 
 interface AuthState {
   user: User | null;
@@ -64,7 +65,7 @@ interface AuthContextType extends AuthState {
     password: string,
     name: string,
     phone: string,
-    dateOfBirth: string
+    dateOfBirth: string,
   ) => Promise<void>;
   signOut: () => Promise<void>;
   updateUser: (user: User) => void;
@@ -91,6 +92,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     checkAuthStatus();
   }, []);
+
+  // Initialize push notifications when user is authenticated
+  useEffect(() => {
+    if (state.isAuthenticated && state.user) {
+      notificationService.initializePushNotifications().catch((error) => {
+        console.error("Failed to initialize push notifications:", error);
+      });
+    }
+  }, [state.isAuthenticated]);
 
   const checkAuthStatus = async () => {
     try {
@@ -161,7 +171,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     password: string,
     name: string,
     phone: string,
-    dateOfBirth: string
+    dateOfBirth: string,
   ) => {
     try {
       dispatch({ type: "AUTH_START" });

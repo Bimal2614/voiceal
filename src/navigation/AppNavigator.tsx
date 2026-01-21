@@ -21,6 +21,9 @@ import SessionDetailScreen from "../screens/SessionDetailScreen";
 import PersonalInfoScreen from "../screens/PersonalInfoScreen";
 import NotificationSettingsScreen from "../screens/NotificationSettingsScreen";
 import PrivacyScreen from "../screens/PrivacyScreen";
+import HelpCenterScreen from "../screens/HelpCenterScreen";
+import AboutScreen from "../screens/AboutScreen";
+import TermsPrivacyScreen from "../screens/TermsPrivacyScreen";
 
 // Import context
 import { useAuth } from "../context/AuthContext";
@@ -171,6 +174,21 @@ const AppNavigator = () => {
           <Stack.Screen
             name="Privacy"
             component={PrivacyScreen}
+            options={{ presentation: "modal" }}
+          />
+          <Stack.Screen
+            name="HelpCenter"
+            component={HelpCenterScreen}
+            options={{ presentation: "modal" }}
+          />
+          <Stack.Screen
+            name="About"
+            component={AboutScreen}
+            options={{ presentation: "modal" }}
+          />
+          <Stack.Screen
+            name="TermsPrivacy"
+            component={TermsPrivacyScreen}
             options={{ presentation: "modal" }}
           />
         </>

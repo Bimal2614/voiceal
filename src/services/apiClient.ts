@@ -6,8 +6,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 // API Configuration
 export const API_BASE_URL = __DEV__
-  ? "https://mindaibe-8.onrender.com/api/v1" // Development - 10.0.2.2 accesses host localhost from Android Emulator
-  : "https://mindaibe-8.onrender.com/api/v1"; // Production
+  ? "https://mindai.work.gd/api/v1" // Development - 10.0.2.2 accesses host localhost from Android Emulator
+  : "https://mindai.work.gd/api/v1"; // Production
 
 // Storage Keys
 export const STORAGE_KEYS = {

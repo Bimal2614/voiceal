@@ -89,7 +89,7 @@ const HomeScreen: React.FC = () => {
   };
 
   const handleStartCall = (therapist: Therapist) => {
-    (navigation as any).navigate("VideoCall", { therapist, mode: "voice" });
+    (navigation as any).navigate("VoiceCall", { therapist });
   };
 
   const renderTherapistCard = (therapist: Therapist) => (
@@ -195,8 +195,8 @@ const HomeScreen: React.FC = () => {
               {new Date().getHours() < 12
                 ? "morning"
                 : new Date().getHours() < 18
-                ? "afternoon"
-                : "evening"}
+                  ? "afternoon"
+                  : "evening"}
             </Text>
             <Text variant="h3">
               {user?.full_name?.split(" ")[0] ||
@@ -215,9 +215,9 @@ const HomeScreen: React.FC = () => {
               size={24}
               color={theme.colors.textPrimary}
             />
-            <View style={styles.notificationBadge}>
+            {/* <View style={styles.notificationBadge}>
               <Text style={styles.notificationCount}>3</Text>
-            </View>
+            </View> */}
           </TouchableOpacity>
         </View>
 
@@ -243,7 +243,7 @@ const HomeScreen: React.FC = () => {
           </Card>
 
           {/* Filter Pills */}
-          <ScrollView
+          {/* <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             style={styles.filterScroll}
@@ -276,7 +276,7 @@ const HomeScreen: React.FC = () => {
                 </Text>
               </TouchableOpacity>
             ))}
-          </ScrollView>
+          </ScrollView> */}
 
           {/* Therapists List */}
           {isLoading ? (

@@ -41,14 +41,14 @@ const ProfileScreen: React.FC = () => {
   useFocusEffect(
     React.useCallback(() => {
       loadStats();
-    }, [])
+    }, []),
   );
 
   const loadProfileImage = async () => {
     try {
       if (user?.id) {
         const savedImage = await AsyncStorage.getItem(
-          `profile_image_${user.id}`
+          `profile_image_${user.id}`,
         );
         if (savedImage) {
           setProfileImage(savedImage);
@@ -80,7 +80,7 @@ const ProfileScreen: React.FC = () => {
       if (permissionResult.granted === false) {
         Alert.alert(
           "Permission Required",
-          "Please grant permission to access your photos."
+          "Please grant permission to access your photos.",
         );
         return;
       }
@@ -173,7 +173,7 @@ const ProfileScreen: React.FC = () => {
 
           {/* Stats */}
           <View style={styles.statsContainer}>
-            <Card variant="glass" style={styles.statCard}>
+            {/* <Card variant="glass" style={styles.statCard}>
               {isLoadingStats ? (
                 <ActivityIndicator size="small" color={theme.colors.primary} />
               ) : (
@@ -186,7 +186,7 @@ const ProfileScreen: React.FC = () => {
                   </Text>
                 </>
               )}
-            </Card>
+            </Card> */}
 
             <Card variant="glass" style={styles.statCard}>
               {isLoadingStats ? (
@@ -243,21 +243,21 @@ const ProfileScreen: React.FC = () => {
               title="Help Center"
               subtitle="Get help and support"
               leftIcon="help-circle-outline"
-              onPress={() => {}}
+              onPress={() => (navigation as any).navigate("HelpCenter")}
             />
 
             <ListItem
               title="About MindAI"
               subtitle="App version 1.0.0"
               leftIcon="information-circle-outline"
-              onPress={() => {}}
+              onPress={() => (navigation as any).navigate("About")}
             />
 
             <ListItem
               title="Terms & Privacy"
               subtitle="Legal information"
               leftIcon="document-text-outline"
-              onPress={() => {}}
+              onPress={() => (navigation as any).navigate("TermsPrivacy")}
             />
           </View>
 

@@ -49,13 +49,7 @@ const TherapistDetailScreen: React.FC = () => {
 
           <Text variant="h6">Therapist Profile</Text>
 
-          <TouchableOpacity style={styles.favoriteButton}>
-            <Ionicons
-              name="heart-outline"
-              size={24}
-              color={theme.colors.textPrimary}
-            />
-          </TouchableOpacity>
+          <View style={styles.favoriteButton} />
         </View>
 
         <ScrollView
@@ -157,26 +151,29 @@ const TherapistDetailScreen: React.FC = () => {
             </View>
           </Card>
 
-          {/* Personality Traits */}
-          <Card elevated style={styles.section}>
-            <Text variant="h6" style={styles.sectionTitle}>
-              Approach
-            </Text>
-            <View style={styles.traitList}>
-              {therapist.personalityTraits.map((trait) => (
-                <View key={trait} style={styles.traitItem}>
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={20}
-                    color={theme.colors.success}
-                  />
-                  <Text variant="body1" style={styles.traitText}>
-                    {trait}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </Card>
+          {/* Approach */}
+          {therapist.personalityTraits &&
+          therapist.personalityTraits.length > 0 ? (
+            <Card elevated style={styles.section}>
+              <Text variant="h6" style={styles.sectionTitle}>
+                Approach
+              </Text>
+              <View style={styles.traitList}>
+                {therapist.personalityTraits.map((trait) => (
+                  <View key={trait} style={styles.traitItem}>
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={20}
+                      color={theme.colors.success}
+                    />
+                    <Text variant="body1" style={styles.traitText}>
+                      {trait}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </Card>
+          ) : null}
         </ScrollView>
 
         {/* Bottom Actions */}
@@ -206,21 +203,6 @@ const TherapistDetailScreen: React.FC = () => {
             <Ionicons name="call" size={24} color={theme.colors.primary} />
             <Text variant="body2" color="primary" style={styles.actionLabel}>
               Voice Call
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.actionBtn}
-            onPress={() =>
-              (navigation as any).navigate("VideoCall", {
-                therapist,
-                mode: "video",
-              })
-            }
-          >
-            <Ionicons name="videocam" size={24} color={theme.colors.primary} />
-            <Text variant="body2" color="primary" style={styles.actionLabel}>
-              Video
             </Text>
           </TouchableOpacity>
         </View>

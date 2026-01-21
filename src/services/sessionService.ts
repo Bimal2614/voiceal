@@ -13,6 +13,8 @@ export interface SessionSummary {
   duration_minutes: number | null;
   message_count: number | null;
   summary: string | null;
+  recording_url?: string | null;
+  transcript?: string | null;
 }
 
 export interface Message {

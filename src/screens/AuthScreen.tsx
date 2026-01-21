@@ -210,7 +210,7 @@ const AuthScreen: React.FC = () => {
                 <View style={styles.dividerLine} />
               </View>
 
-              <Button
+              {/* <Button
                 title="Continue with Google"
                 onPress={signInWithGoogle}
                 variant="secondary"
@@ -222,7 +222,7 @@ const AuthScreen: React.FC = () => {
                     color={theme.colors.textPrimary}
                   />
                 }
-              />
+              /> */}
 
               <TouchableOpacity
                 onPress={() => setIsSignUp(!isSignUp)}

@@ -1,0 +1,11 @@
+Android testing builds
+
+cd android && gradlew assembleRelease
+E:\New\android\app\build\outputs\apk\release\app-release.apk
+
+
+for playstore
+./gradlew bundleRelease
+
+
+Run on android

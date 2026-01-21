@@ -23,7 +23,7 @@ import sessionService, { SessionSummary } from "../services/sessionService";
  */
 const HistoryScreen: React.FC = () => {
   const navigation = useNavigation();
-  const [filterTab, setFilterTab] = useState<"all" | "chat" | "voice">("all");
+  const [filterTab, setFilterTab] = useState<"chat" | "voice">("chat");
   const [sessions, setSessions] = useState<SessionSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,8 +36,7 @@ const HistoryScreen: React.FC = () => {
     try {
       setIsLoading(true);
       setError(null);
-      const sessionType = filterTab === "all" ? undefined : filterTab;
-      const data = await sessionService.getSessions(sessionType);
+      const data = await sessionService.getSessions(filterTab);
       setSessions(data);
     } catch (err: any) {
       setError(err.message || "Failed to load sessions");
@@ -159,22 +158,6 @@ const HistoryScreen: React.FC = () => {
           <TouchableOpacity
             style={[
               styles.filterTab,
-              filterTab === "all" && styles.filterTabActive,
-            ]}
-            onPress={() => setFilterTab("all")}
-          >
-            <Text
-              variant="body1"
-              color={filterTab === "all" ? "primary" : "tertiary"}
-              weight="medium"
-            >
-              All
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.filterTab,
               filterTab === "chat" && styles.filterTabActive,
             ]}
             onPress={() => setFilterTab("chat")}
@@ -194,7 +177,7 @@ const HistoryScreen: React.FC = () => {
               color={filterTab === "chat" ? "primary" : "tertiary"}
               weight="medium"
             >
-              Chat
+              Chat History
             </Text>
           </TouchableOpacity>
 
@@ -220,7 +203,7 @@ const HistoryScreen: React.FC = () => {
               color={filterTab === "voice" ? "primary" : "tertiary"}
               weight="medium"
             >
-              Voice
+              Call History
             </Text>
           </TouchableOpacity>
         </View>

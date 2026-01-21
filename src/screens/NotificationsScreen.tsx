@@ -1,5 +1,12 @@
-import React from "react";
-import { View, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
@@ -8,6 +15,9 @@ import { theme } from "../theme";
 import Text from "../components/Text";
 import Card from "../components/Card";
 import Badge from "../components/Badge";
+import notificationApiService, {
+  Notification,
+} from "../services/notificationApiService";
 
 /**
  * Notifications Screen
@@ -15,35 +25,64 @@ import Badge from "../components/Badge";
  */
 const NotificationsScreen: React.FC = () => {
   const navigation = useNavigation();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "unread">("all");
 
-  const notifications = [
-    {
-      id: "1",
-      title: "Session Reminder",
-      body: "Your session with Dr. Serena Chen starts in 30 minutes",
-      type: "session_reminder",
-      timestamp: new Date(Date.now() - 30 * 60 * 1000),
-      isRead: false,
-    },
-    {
-      id: "2",
-      title: "Mood Check-In",
-      body: "How are you feeling today? Take a moment to reflect",
-      type: "mood_check",
-      timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000),
-      isRead: false,
-    },
-    {
-      id: "3",
-      title: "New Insight Available",
-      body: "Your weekly progress report is ready to view",
-      type: "insight",
-      timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000),
-      isRead: true,
-    },
-  ];
+  useEffect(() => {
+    loadNotifications();
+  }, [filter]);
 
-  const getNotificationIcon = (type: string) => {
+  const loadNotifications = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const data = await notificationApiService.getNotifications({
+        unread_only: filter === "unread",
+      });
+      setNotifications(data);
+    } catch (err: any) {
+      setError(err.message || "Failed to load notifications");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await loadNotifications();
+    setIsRefreshing(false);
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await notificationApiService.markAllNotificationsAsRead();
+      await loadNotifications();
+    } catch (err: any) {
+      console.error("Failed to mark all as read:", err);
+    }
+  };
+
+  const handleNotificationPress = async (notification: Notification) => {
+    if (!notification.is_read) {
+      try {
+        await notificationApiService.markNotificationAsRead(notification.id);
+        // Update local state
+        setNotifications((prevNotifications) =>
+          prevNotifications.map((n) =>
+            n.id === notification.id ? { ...n, is_read: true } : n,
+          ),
+        );
+      } catch (err: any) {
+        console.error("Failed to mark notification as read:", err);
+      }
+    }
+  };
+
+  const getNotificationIcon = (metadata: any) => {
+    const type = metadata?.type || "default";
     switch (type) {
       case "session_reminder":
         return "calendar";
@@ -58,7 +97,8 @@ const NotificationsScreen: React.FC = () => {
     }
   };
 
-  const formatTimestamp = (date: Date) => {
+  const formatTimestamp = (dateString: string) => {
+    const date = new Date(dateString);
     const now = new Date();
     const diff = now.getTime() - date.getTime();
     const minutes = Math.floor(diff / 60000);
@@ -70,27 +110,31 @@ const NotificationsScreen: React.FC = () => {
     return `${days}d ago`;
   };
 
-  const renderNotification = (notification: (typeof notifications)[0]) => (
-    <TouchableOpacity key={notification.id} activeOpacity={0.7}>
+  const renderNotification = (notification: Notification) => (
+    <TouchableOpacity
+      key={notification.id}
+      activeOpacity={0.7}
+      onPress={() => handleNotificationPress(notification)}
+    >
       <Card
-        elevated={!notification.isRead}
+        elevated={!notification.is_read}
         style={[
           styles.notificationCard,
-          !notification.isRead && styles.unreadCard,
+          !notification.is_read && styles.unreadCard,
         ]}
       >
         <View style={styles.notificationContent}>
           <View
             style={[
               styles.iconContainer,
-              !notification.isRead && styles.unreadIconContainer,
+              !notification.is_read && styles.unreadIconContainer,
             ]}
           >
             <Ionicons
-              name={getNotificationIcon(notification.type) as any}
+              name={getNotificationIcon(notification.metadata) as any}
               size={24}
               color={
-                notification.isRead
+                notification.is_read
                   ? theme.colors.textTertiary
                   : theme.colors.primary
               }
@@ -104,12 +148,12 @@ const NotificationsScreen: React.FC = () => {
                 weight="semibold"
                 style={[
                   styles.title,
-                  !notification.isRead && styles.unreadText,
+                  !notification.is_read && styles.unreadText,
                 ]}
               >
                 {notification.title}
               </Text>
-              {!notification.isRead && <View style={styles.unreadDot} />}
+              {!notification.is_read && <View style={styles.unreadDot} />}
             </View>
 
             <Text variant="body2" color="secondary" style={styles.body}>
@@ -117,7 +161,7 @@ const NotificationsScreen: React.FC = () => {
             </Text>
 
             <Text variant="caption" color="tertiary" style={styles.timestamp}>
-              {formatTimestamp(notification.timestamp)}
+              {formatTimestamp(notification.created_at)}
             </Text>
           </View>
         </View>
@@ -145,7 +189,10 @@ const NotificationsScreen: React.FC = () => {
 
           <Text variant="h4">Notifications</Text>
 
-          <TouchableOpacity style={styles.menuButton}>
+          <TouchableOpacity
+            style={styles.menuButton}
+            onPress={handleMarkAllAsRead}
+          >
             <Ionicons
               name="checkmark-done"
               size={24}
@@ -157,20 +204,58 @@ const NotificationsScreen: React.FC = () => {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={isRefreshing}
+              onRefresh={handleRefresh}
+            />
+          }
         >
           {/* Filter Tabs */}
           <View style={styles.filterContainer}>
-            <Badge text="All" variant="primary" style={styles.filterBadge} />
-            <Badge text="Unread" variant="neutral" style={styles.filterBadge} />
-            <Badge
-              text="Sessions"
-              variant="neutral"
-              style={styles.filterBadge}
-            />
+            <TouchableOpacity onPress={() => setFilter("all")}>
+              <Badge
+                text="All"
+                variant={filter === "all" ? "primary" : "neutral"}
+                style={styles.filterBadge}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setFilter("unread")}>
+              <Badge
+                text="Unread"
+                variant={filter === "unread" ? "primary" : "neutral"}
+                style={styles.filterBadge}
+              />
+            </TouchableOpacity>
           </View>
 
           {/* Notifications List */}
-          {notifications.length > 0 ? (
+          {isLoading ? (
+            <View style={styles.loadingContainer}>
+              <ActivityIndicator size="large" color={theme.colors.primary} />
+              <Text
+                variant="body2"
+                color="secondary"
+                style={styles.loadingText}
+              >
+                Loading notifications...
+              </Text>
+            </View>
+          ) : error ? (
+            <Card variant="glass" style={styles.emptyState}>
+              <Ionicons
+                name="alert-circle-outline"
+                size={48}
+                color={theme.colors.error}
+              />
+              <Text variant="h6" color="secondary" style={styles.emptyTitle}>
+                Failed to load notifications
+              </Text>
+              <Text variant="body2" color="tertiary" align="center">
+                {error}
+              </Text>
+            </Card>
+          ) : notifications.length > 0 ? (
             notifications.map(renderNotification)
           ) : (
             <Card variant="glass" style={styles.emptyState}>
@@ -285,6 +370,14 @@ const styles = StyleSheet.create({
   emptyTitle: {
     marginTop: theme.spacing.md,
     marginBottom: theme.spacing[2],
+  },
+  loadingContainer: {
+    alignItems: "center",
+    paddingVertical: theme.spacing["2xl"],
+    marginTop: theme.spacing.xl,
+  },
+  loadingText: {
+    marginTop: theme.spacing.md,
   },
 });
 
