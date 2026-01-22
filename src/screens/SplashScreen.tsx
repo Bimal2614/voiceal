@@ -1,5 +1,11 @@
 import React, { useEffect, useRef } from "react";
-import { View, StyleSheet, Animated } from "react-native";
+import {
+  View,
+  StyleSheet,
+  Animated,
+  ActivityIndicator,
+  Image,
+} from "react-native";
 import { theme } from "../theme";
 import Text from "../components/Text";
 
@@ -39,11 +45,15 @@ const SplashScreen: React.FC = () => {
         ]}
       >
         <View style={styles.logoContainer}>
-          <Text style={styles.logo}>🧠</Text>
+          <Image
+            source={require("../../logo_bg_removed.png")}
+            style={styles.logo}
+            resizeMode="contain"
+          />
         </View>
 
         <Text variant="h1" align="center" style={styles.title}>
-          MindAI
+          aniva
         </Text>
 
         <Text
@@ -54,6 +64,18 @@ const SplashScreen: React.FC = () => {
         >
           Your AI Mental Health Companion
         </Text>
+
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="small" color={theme.colors.primary} />
+          <Text
+            variant="caption"
+            color="tertiary"
+            align="center"
+            style={styles.loadingText}
+          >
+            Checking authentication...
+          </Text>
+        </View>
       </Animated.View>
     </View>
   );
@@ -73,7 +95,8 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.xl,
   },
   logo: {
-    fontSize: 80,
+    width: 120,
+    height: 120,
   },
   title: {
     marginBottom: theme.spacing.md,
@@ -81,6 +104,14 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     maxWidth: 280,
+  },
+  loadingContainer: {
+    marginTop: theme.spacing.xl,
+    alignItems: "center",
+    gap: theme.spacing.sm,
+  },
+  loadingText: {
+    marginTop: theme.spacing.sm,
   },
 });
 

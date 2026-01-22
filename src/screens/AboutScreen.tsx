@@ -50,7 +50,7 @@ const AboutScreen: React.FC = () => {
   ];
 
   const handleWebsite = () => {
-    Linking.openURL("https://mindai.app");
+    Linking.openURL("https://aniva.app");
   };
 
   const handleEmail = () => {

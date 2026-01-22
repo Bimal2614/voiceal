@@ -23,7 +23,7 @@ const TermsPrivacyScreen: React.FC = () => {
   const [activeTab, setActiveTab] = useState<"terms" | "privacy">("terms");
 
   const handleContactLegal = () => {
-    Linking.openURL("mailto:legal@mindai.app");
+    Linking.openURL("mailto:legal@aniva.app");
   };
 
   return (
@@ -97,7 +97,7 @@ const TermsPrivacyScreen: React.FC = () => {
                   1. Acceptance of Terms
                 </Text>
                 <Text variant="body2" color="secondary" style={styles.content}>
-                  By accessing and using MindAI ("the Service"), you agree to be
+                  By accessing and using aniva ("the Service"), you agree to be
                   bound by these Terms of Service. If you do not agree to these
                   terms, please do not use the Service.
                 </Text>
@@ -108,7 +108,7 @@ const TermsPrivacyScreen: React.FC = () => {
                   2. Service Description
                 </Text>
                 <Text variant="body2" color="secondary" style={styles.content}>
-                  MindAI provides mental health support through AI-powered chat,
+                  aniva provides mental health support through AI-powered chat,
                   licensed therapists, and secure video/voice communication. The
                   Service is not a substitute for emergency care or crisis
                   intervention.
@@ -143,8 +143,8 @@ const TermsPrivacyScreen: React.FC = () => {
                   4. Professional Services
                 </Text>
                 <Text variant="body2" color="secondary" style={styles.content}>
-                  Licensed therapists on MindAI are independent professionals.
-                  MindAI facilitates connections but does not provide therapy
+                  Licensed therapists on aniva are independent professionals.
+                  aniva facilitates connections but does not provide therapy
                   directly. Therapist-patient relationships are governed by
                   professional standards and applicable laws.
                 </Text>
@@ -155,7 +155,7 @@ const TermsPrivacyScreen: React.FC = () => {
                   5. Limitation of Liability
                 </Text>
                 <Text variant="body2" color="secondary" style={styles.content}>
-                  MindAI is provided "as is" without warranties. We are not
+                  aniva is provided "as is" without warranties. We are not
                   liable for any indirect, incidental, or consequential damages
                   arising from your use of the Service.
                 </Text>
@@ -330,7 +330,7 @@ const TermsPrivacyScreen: React.FC = () => {
                   7. Children's Privacy
                 </Text>
                 <Text variant="body2" color="secondary" style={styles.content}>
-                  MindAI is not intended for children under 18. We do not
+                  aniva is not intended for children under 18. We do not
                   knowingly collect information from children. If you believe we
                   have collected such information, please contact us
                   immediately.
@@ -343,7 +343,7 @@ const TermsPrivacyScreen: React.FC = () => {
                 </Text>
                 <Text variant="body2" color="secondary" style={styles.content}>
                   For questions about this privacy policy or to exercise your
-                  rights, contact us at privacy@mindai.app
+                  rights, contact us at privacy@aniva.app
                 </Text>
               </View>
             </>

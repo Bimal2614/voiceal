@@ -1,32 +1,45 @@
 {
   "expo": {
-    "name": "MindAI",
-    "slug": "mindai",
+    "name": "aniva",
+    "slug": "aniva",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./logo_bg_removed.png",
     "userInterfaceStyle": "light",
-    "scheme": "mindai",
+    "scheme": "aniva",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./logo_bg_removed.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#0A0E27"
     },
     "assetBundlePatterns": [
       "**/*"
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mindai.app"
+      "bundleIdentifier": "com.aniva.app",
+      "splash": {
+        "image": "./logo_bg_removed.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#0A0E27"
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./logo_bg_removed.png",
+        "backgroundColor": "#0A0E27"
       },
-      "package": "com.mindai.app",
+      "package": "com.aniva.app",
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "splash": {
+        "image": "./logo_bg_removed.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#0A0E27",
+        "mdpi": "./logo_bg_removed.png",
+        "hdpi": "./logo_bg_removed.png",
+        "xhdpi": "./logo_bg_removed.png"
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"

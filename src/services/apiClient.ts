@@ -11,9 +11,9 @@ export const API_BASE_URL = __DEV__
 
 // Storage Keys
 export const STORAGE_KEYS = {
-  ACCESS_TOKEN: "@mindai_access_token",
-  REFRESH_TOKEN: "@mindai_refresh_token",
-  USER_DATA: "@mindai_user_data",
+  ACCESS_TOKEN: "@aniva_access_token",
+  REFRESH_TOKEN: "@aniva_refresh_token",
+  USER_DATA: "@aniva_user_data",
   
 };
 

@@ -57,10 +57,8 @@ class AuthService {
 
       return user;
     } catch (error: any) {
-      if (error.response?.data?.detail) {
-        throw new Error(error.response.data.detail);
-      }
-      throw new Error("Login failed. Please try again.");
+      const errorMessage = this.extractErrorMessage(error);
+      throw new Error(errorMessage);
     }
   }
 
@@ -83,10 +81,8 @@ class AuthService {
 
       return user;
     } catch (error: any) {
-      if (error.response?.data?.detail) {
-        throw new Error(error.response.data.detail);
-      }
-      throw new Error("Signup failed. Please try again.");
+      const errorMessage = this.extractErrorMessage(error);
+      throw new Error(errorMessage);
     }
   }
 
@@ -144,15 +140,77 @@ class AuthService {
 
       return user;
     } catch (error: any) {
-      if (error.response?.data?.detail) {
-        throw new Error(error.response.data.detail);
+      const errorMessage = this.extractErrorMessage(error);
+      throw new Error(errorMessage);
+    }
+  }
+
+  /**
+   * Extract a user-friendly error message from various backend error formats
+   */
+  private extractErrorMessage(error: any): string {
+    // Handle network errors
+    if (!error.response) {
+      return "Network error. Please check your connection and try again.";
+    }
+
+    const { data, status } = error.response;
+
+    // Handle validation errors (FastAPI format)
+    if (data?.detail && Array.isArray(data.detail)) {
+      // Extract the first validation error message
+      const firstError = data.detail[0];
+      if (firstError?.msg) {
+        return firstError.msg;
       }
-      throw new Error("Failed to update profile");
+      return "Validation error. Please check your input.";
+    }
+
+    // Handle simple string detail
+    if (typeof data?.detail === "string") {
+      return data.detail;
+    }
+
+    // Handle object detail (convert to string)
+    if (data?.detail && typeof data.detail === "object") {
+      return JSON.stringify(data.detail);
+    }
+
+    // Handle standard error message
+    if (data?.message) {
+      return data.message;
+    }
+
+    // Handle error string
+    if (data?.error) {
+      return data.error;
+    }
+
+    // Status-based fallback messages
+    switch (status) {
+      case 400:
+        return "Invalid request. Please check your input.";
+      case 401:
+        return "Invalid credentials. Please try again.";
+      case 403:
+        return "Access denied.";
+      case 404:
+        return "Resource not found.";
+      case 409:
+        return "This email is already registered.";
+      case 500:
+        return "Server error. Please try again later.";
+      default:
+        return "An error occurred. Please try again.";
     }
   }
 
   async getToken(): Promise<string | null> {
     return AsyncStorage.getItem(STORAGE_KEYS.ACCESS_TOKEN);
+  }
+
+  async getStoredToken(): Promise<string | null> {
+    return this.getToken();
   }
 
   async isAuthenticated(): Promise<boolean> {

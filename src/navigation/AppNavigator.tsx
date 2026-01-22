@@ -2,6 +2,7 @@ import React from "react";
 import { createStackNavigator } from "@react-navigation/stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { View, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -43,64 +44,66 @@ const TabIcon = ({ name, focused }: { name: string; focused: boolean }) => (
 
 const MainTabNavigator = () => {
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: styles.tabBar,
-        tabBarBackground: () => (
-          <BlurView
-            intensity={95}
-            tint="dark"
-            style={styles.tabBarBackground}
-          />
-        ),
-        tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: theme.colors.textTertiary,
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "600",
-          marginTop: 4,
-          marginBottom: 4,
-        },
-      }}
-    >
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabIcon
-              name={focused ? "home" : "home-outline"}
-              focused={focused}
+    <SafeAreaView style={{ flex: 1 }} edges={["bottom"]}>
+      <Tab.Navigator
+        screenOptions={{
+          headerShown: false,
+          tabBarStyle: styles.tabBar,
+          tabBarBackground: () => (
+            <BlurView
+              intensity={95}
+              tint="dark"
+              style={styles.tabBarBackground}
             />
           ),
+          tabBarActiveTintColor: theme.colors.primary,
+          tabBarInactiveTintColor: theme.colors.textTertiary,
+          tabBarLabelStyle: {
+            fontSize: 11,
+            fontWeight: "600",
+            marginTop: 4,
+            marginBottom: 4,
+          },
         }}
-      />
-      <Tab.Screen
-        name="History"
-        component={HistoryScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabIcon
-              name={focused ? "time" : "time-outline"}
-              focused={focused}
-            />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{
-          tabBarIcon: ({ focused }) => (
-            <TabIcon
-              name={focused ? "person" : "person-outline"}
-              focused={focused}
-            />
-          ),
-        }}
-      />
-    </Tab.Navigator>
+      >
+        <Tab.Screen
+          name="Home"
+          component={HomeScreen}
+          options={{
+            tabBarIcon: ({ focused }) => (
+              <TabIcon
+                name={focused ? "home" : "home-outline"}
+                focused={focused}
+              />
+            ),
+          }}
+        />
+        <Tab.Screen
+          name="History"
+          component={HistoryScreen}
+          options={{
+            tabBarIcon: ({ focused }) => (
+              <TabIcon
+                name={focused ? "time" : "time-outline"}
+                focused={focused}
+              />
+            ),
+          }}
+        />
+        <Tab.Screen
+          name="Profile"
+          component={ProfileScreen}
+          options={{
+            tabBarIcon: ({ focused }) => (
+              <TabIcon
+                name={focused ? "person" : "person-outline"}
+                focused={focused}
+              />
+            ),
+          }}
+        />
+      </Tab.Navigator>{" "}
+    </SafeAreaView>
   );
 };
 
@@ -200,7 +203,6 @@ const AppNavigator = () => {
 const styles = StyleSheet.create({
   tabBar: {
     position: "absolute",
-    bottom: theme.spacing.lg,
     left: theme.spacing.lg,
     right: theme.spacing.lg,
     height: 70,

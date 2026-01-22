@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   View,
   StyleSheet,
@@ -6,10 +6,12 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { Ionicons } from "@expo/vector-icons";
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { theme } from "../theme";
 import { useAuth } from "../context/AuthContext";
 import Text from "../components/Text";
@@ -28,20 +30,141 @@ const AuthScreen: React.FC = () => {
     signUpWithEmail,
     isLoading,
     error,
+    isAuthenticated,
+    clearError,
   } = useAuth();
   const [isSignUp, setIsSignUp] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const wasAuthenticatedRef = useRef(false);
+  
+  // Individual field errors
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const [passwordTouched, setPasswordTouched] = useState(false);
+
+  // Clear form fields only on successful authentication
+  useEffect(() => {
+    if (isAuthenticated && !wasAuthenticatedRef.current) {
+      // Clear all form fields
+      setEmail("");
+      setPassword("");
+      setName("");
+      setPhone("");
+      setDateOfBirth(undefined);
+      setEmailError("");
+      setPasswordError("");
+      setPhoneError("");
+      setPasswordTouched(false);
+      wasAuthenticatedRef.current = true;
+    } else if (!isAuthenticated) {
+      wasAuthenticatedRef.current = false;
+    }
+  }, [isAuthenticated]);
+
+  // Parse backend errors and set field-specific errors
+  useEffect(() => {
+    if (error) {
+      const lowerError = error.toLowerCase();
+      
+      // Clear previous field errors
+      setEmailError("");
+      setPasswordError("");
+      setPhoneError("");
+      
+      // Map error to specific field
+      if (lowerError.includes('email')) {
+        setEmailError(error);
+      } else if (lowerError.includes('phone')) {
+        setPhoneError(error);
+      } else if (lowerError.includes('password')) {
+        setPasswordError(error);
+      }
+    }
+  }, [error]);
+
+  const validateEmail = (email: string) => {
+    if (!email) return "Email is required";
+    if (!email.includes("@")) return "Please enter a valid email address";
+    return "";
+  };
+
+  const validatePassword = (password: string, touched: boolean = false) => {
+    if (!password && touched) return "Password is required";
+    if (password.length > 0 && password.length < 10) {
+      return "Password must be at least 10 characters";
+    }
+    return "";
+  };
+
+  const validatePhone = (phone: string) => {
+    if (!phone) return "Phone number is required";
+    if (!/^\d+$/.test(phone)) return "Phone number must contain only digits";
+    if (phone.length < 10) return "Phone number must be at least 10 digits";
+    return "";
+  };
+
+  const isFormValid = () => {
+    if (isSignUp) {
+      return (
+        name.trim().length > 0 &&
+        validateEmail(email) === "" &&
+        password.length >= 10 &&
+        validatePhone(phone) === "" &&
+        dateOfBirth !== undefined
+      );
+    } else {
+      return email.length > 0 && password.length >= 10;
+    }
+  };
 
   const handleEmailAuth = () => {
+    // Clear previous errors
+    clearError();
+    setEmailError("");
+    setPasswordError("");
+    setPhoneError("");
+
     if (isSignUp) {
-      signUpWithEmail(email, password, name, phone, dateOfBirth);
+      // Validate all fields
+      const emailErr = validateEmail(email);
+      const passErr = validatePassword(password, true);
+      const phoneErr = validatePhone(phone);
+
+      if (emailErr || passErr || phoneErr) {
+        if (emailErr) setEmailError(emailErr);
+        if (passErr) setPasswordError(passErr);
+        if (phoneErr) setPhoneError(phoneErr);
+        return;
+      }
+
+      // Format date as ISO string for backend (YYYY-MM-DD format)
+      const dateString = dateOfBirth ? dateOfBirth.toISOString() : "";
+      signUpWithEmail(email, password, name, phone, dateString);
     } else {
       signInWithEmail(email, password);
     }
+  };
+
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    setShowDatePicker(Platform.OS === "ios");
+    if (selectedDate) {
+      setDateOfBirth(selectedDate);
+    }
+  };
+
+  const formatDate = (date: Date | undefined) => {
+    if (!date) return "";
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
   };
 
   return (
@@ -60,10 +183,14 @@ const AuthScreen: React.FC = () => {
             {/* Header */}
             <View style={styles.header}>
               <View style={styles.logoContainer}>
-                <Text style={styles.logo}>🧠</Text>
+                <Image
+                  source={require("../../logo_bg_removed.png")}
+                  style={styles.logo}
+                  resizeMode="contain"
+                />
               </View>
               <Text variant="h2" align="center" style={styles.title}>
-                Welcome to MindAI
+                Welcome to aniva
               </Text>
               <Text
                 variant="body1"
@@ -137,24 +264,68 @@ const AuthScreen: React.FC = () => {
               )}
 
               {isSignUp && (
-                <Input
-                  label="Phone Number"
-                  placeholder="Enter your phone number"
-                  value={phone}
-                  onChangeText={setPhone}
-                  leftIcon="call-outline"
-                  keyboardType="phone-pad"
-                />
+                <>
+                  <Input
+                    label="Phone Number"
+                    placeholder="Enter your phone number (digits only)"
+                    value={phone}
+                    onChangeText={(text) => {
+                      // Only allow digits
+                      const numericText = text.replace(/[^0-9]/g, '');
+                      setPhone(numericText);
+                      // Clear error when user types
+                      if (phoneError) setPhoneError("");
+                    }}
+                    onBlur={() => {
+                      if (phone) {
+                        const err = validatePhone(phone);
+                        setPhoneError(err);
+                      }
+                    }}
+                    leftIcon="call-outline"
+                    keyboardType="phone-pad"
+                    maxLength={15}
+                  />
+                  {phoneError && (
+                    <View style={styles.fieldErrorContainer}>
+                      <Ionicons
+                        name="alert-circle"
+                        size={14}
+                        color={theme.colors.error}
+                      />
+                      <Text variant="caption" style={styles.fieldErrorText}>
+                        {phoneError}
+                      </Text>
+                    </View>
+                  )}
+                </>
               )}
 
               {isSignUp && (
-                <Input
-                  label="Date of Birth"
-                  placeholder="YYYY-MM-DD"
-                  value={dateOfBirth}
-                  onChangeText={setDateOfBirth}
-                  leftIcon="calendar-outline"
-                  keyboardType="numeric"
+                <TouchableOpacity onPress={() => setShowDatePicker(true)}>
+                  <Input
+                    label="Date of Birth"
+                    placeholder="Select your date of birth"
+                    value={formatDate(dateOfBirth)}
+                    leftIcon="calendar-outline"
+                    editable={false}
+                    pointerEvents="none"
+                  />
+                </TouchableOpacity>
+              )}
+
+              {isSignUp && showDatePicker && (
+                <DateTimePicker
+                  value={dateOfBirth || new Date()}
+                  mode="date"
+                  display={Platform.OS === "ios" ? "spinner" : "default"}
+                  onChange={handleDateChange}
+                  maximumDate={(() => {
+                    const date = new Date();
+                    date.setFullYear(date.getFullYear() - 18);
+                    return date;
+                  })()}
+                  minimumDate={new Date(1900, 0, 1)}
                 />
               )}
 
@@ -162,30 +333,69 @@ const AuthScreen: React.FC = () => {
                 label="Email"
                 placeholder="Enter your email"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  // Clear error when user types
+                  if (emailError) setEmailError("");
+                }}
+                onBlur={() => {
+                  if (email) {
+                    const err = validateEmail(email);
+                    setEmailError(err);
+                  }
+                }}
                 leftIcon="mail-outline"
                 keyboardType="email-address"
                 autoCapitalize="none"
               />
+              {emailError && (
+                <View style={styles.fieldErrorContainer}>
+                  <Ionicons
+                    name="alert-circle"
+                    size={14}
+                    color={theme.colors.error}
+                  />
+                  <Text variant="caption" style={styles.fieldErrorText}>
+                    {emailError}
+                  </Text>
+                </View>
+              )}
 
               <Input
                 label="Password"
                 placeholder="Enter your password"
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  // Clear error when user types
+                  if (passwordError) setPasswordError("");
+                  // Update validation in real-time if touched
+                  if (passwordTouched) {
+                    setPasswordError(validatePassword(text, true));
+                  }
+                }}
+                onBlur={() => {
+                  setPasswordTouched(true);
+                  const err = validatePassword(password, true);
+                  setPasswordError(err);
+                }}
                 leftIcon="lock-closed-outline"
                 secureTextEntry
               />
-
-              {error && (
-                <View style={styles.errorContainer}>
+              {isSignUp && !passwordError && (
+                <Text variant="caption" color="tertiary" style={styles.helperText}>
+                  Password must be at least 10 characters long
+                </Text>
+              )}
+              {passwordError && (
+                <View style={styles.fieldErrorContainer}>
                   <Ionicons
                     name="alert-circle"
-                    size={16}
+                    size={14}
                     color={theme.colors.error}
                   />
-                  <Text variant="body2" style={styles.errorText}>
-                    {error}
+                  <Text variant="caption" style={styles.fieldErrorText}>
+                    {passwordError}
                   </Text>
                 </View>
               )}
@@ -194,6 +404,7 @@ const AuthScreen: React.FC = () => {
                 title={isSignUp ? "Create Account" : "Sign In"}
                 onPress={handleEmailAuth}
                 loading={isLoading}
+                disabled={isLoading || (isSignUp && !isFormValid())}
                 fullWidth
                 style={styles.primaryButton}
               />
@@ -279,7 +490,8 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   logo: {
-    fontSize: 64,
+    width: 100,
+    height: 100,
   },
   title: {
     marginBottom: theme.spacing[2],
@@ -344,6 +556,24 @@ const styles = StyleSheet.create({
     marginLeft: theme.spacing[2],
     color: theme.colors.error,
     flex: 1,
+  },
+  fieldErrorContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: -theme.spacing.md + 4,
+    marginBottom: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.xs,
+  },
+  fieldErrorText: {
+    marginLeft: theme.spacing.xs,
+    color: theme.colors.error,
+    fontSize: 12,
+  },
+  helperText: {
+    marginTop: -theme.spacing.md + 4,
+    marginBottom: theme.spacing.sm,
+    paddingHorizontal: theme.spacing.xs,
+    fontSize: 12,
   },
   footer: {
     marginTop: theme.spacing.lg,

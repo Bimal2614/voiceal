@@ -83,7 +83,7 @@ const SessionDetailScreen: React.FC = () => {
         const { sound: newSound } = await Audio.Sound.createAsync(
           { uri: session.recording_url },
           { shouldPlay: true },
-          onPlaybackStatusUpdate
+          onPlaybackStatusUpdate,
         );
         setSound(newSound);
         setIsPlaying(true);
@@ -546,7 +546,7 @@ const SessionDetailScreen: React.FC = () => {
           </Card>
 
           {/* Actions */}
-          <View style={styles.actions}>
+          {/* <View style={styles.actions}>
             <Button
               title="Book Follow-up Session"
               onPress={() =>
@@ -563,7 +563,7 @@ const SessionDetailScreen: React.FC = () => {
                 />
               }
             />
-          </View>
+          </View> */}
         </ScrollView>
       </SafeAreaView>
     </View>

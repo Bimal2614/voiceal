@@ -4,7 +4,7 @@ import { User, AuthResult } from '../types';
 export class AuthService {
   private static readonly GOOGLE_CLIENT_ID = '279618319050-8l0s8rh11e3vh4oe6v6vnec6q0p84g98.apps.googleusercontent.com';
   private static redirectUri = AuthSession.makeRedirectUri({
-    scheme: 'mindai',
+    scheme: 'aniva',
     path: 'auth',
   });
 

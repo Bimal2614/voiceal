@@ -10,8 +10,8 @@ import AppNavigator from "./src/navigation/AppNavigator";
 import SplashScreenComponent from "./src/screens/SplashScreen";
 import { AuthProvider } from "./src/context/AuthContext";
 
-// Keep the splash screen visible while we fetch resources
-SplashScreen.preventAutoHideAsync();
+// Hide the native splash screen immediately to show our custom splash
+SplashScreen.hideAsync().catch(() => {});
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
@@ -20,12 +20,12 @@ export default function App() {
     async function prepare() {
       try {
         // Pre-load fonts, make API calls, etc.
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        // Removed delay to prevent Expo splash from showing
+        await new Promise((resolve) => setTimeout(resolve, 0));
       } catch (e) {
         console.warn(e);
       } finally {
         setIsLoading(false);
-        await SplashScreen.hideAsync();
       }
     }
 

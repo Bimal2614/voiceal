@@ -247,7 +247,7 @@ const ProfileScreen: React.FC = () => {
             />
 
             <ListItem
-              title="About MindAI"
+              title="About aniva"
               subtitle="App version 1.0.0"
               leftIcon="information-circle-outline"
               onPress={() => (navigation as any).navigate("About")}
@@ -277,7 +277,7 @@ const ProfileScreen: React.FC = () => {
             align="center"
             style={styles.version}
           >
-            MindAI v1.0.0
+            aniva v1.0.0
           </Text>
         </ScrollView>
       </SafeAreaView>

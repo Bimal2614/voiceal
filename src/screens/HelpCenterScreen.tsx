@@ -51,7 +51,7 @@ const HelpCenterScreen: React.FC = () => {
   ];
 
   const handleContactSupport = () => {
-    Linking.openURL("mailto:support@mindai.app?subject=Support Request");
+    Linking.openURL("mailto:support@aniva.app?subject=Support Request");
   };
 
   return (
@@ -124,7 +124,7 @@ const HelpCenterScreen: React.FC = () => {
 
             <ListItem
               title="Getting Started Guide"
-              subtitle="Learn how to use MindAI"
+              subtitle="Learn how to use aniva"
               leftIcon="book-outline"
               onPress={() => {}}
             />
