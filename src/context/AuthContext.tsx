@@ -204,14 +204,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // Age validation - must be 18 or older
       const dob = new Date(dateOfBirth);
       const today = new Date();
-      const age = today.getFullYear() - dob.getFullYear() - 
-        ((today.getMonth() < dob.getMonth() || 
-          (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())) ? 1 : 0);
-      
+      const age =
+        today.getFullYear() -
+        dob.getFullYear() -
+        (today.getMonth() < dob.getMonth() ||
+        (today.getMonth() === dob.getMonth() && today.getDate() < dob.getDate())
+          ? 1
+          : 0);
+
       if (age < 18) {
-        dispatch({ 
-          type: "AUTH_ERROR", 
-          payload: "You must be at least 18 years old to sign up" 
+        dispatch({
+          type: "AUTH_ERROR",
+          payload: "You must be at least 18 years old to sign up",
         });
         return;
       }

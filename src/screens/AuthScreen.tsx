@@ -41,7 +41,7 @@ const AuthScreen: React.FC = () => {
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const wasAuthenticatedRef = useRef(false);
-  
+
   // Individual field errors
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
@@ -71,18 +71,18 @@ const AuthScreen: React.FC = () => {
   useEffect(() => {
     if (error) {
       const lowerError = error.toLowerCase();
-      
+
       // Clear previous field errors
       setEmailError("");
       setPasswordError("");
       setPhoneError("");
-      
+
       // Map error to specific field
-      if (lowerError.includes('email')) {
+      if (lowerError.includes("email")) {
         setEmailError(error);
-      } else if (lowerError.includes('phone')) {
+      } else if (lowerError.includes("phone")) {
         setPhoneError(error);
-      } else if (lowerError.includes('password')) {
+      } else if (lowerError.includes("password")) {
         setPasswordError(error);
       }
     }
@@ -271,7 +271,7 @@ const AuthScreen: React.FC = () => {
                     value={phone}
                     onChangeText={(text) => {
                       // Only allow digits
-                      const numericText = text.replace(/[^0-9]/g, '');
+                      const numericText = text.replace(/[^0-9]/g, "");
                       setPhone(numericText);
                       // Clear error when user types
                       if (phoneError) setPhoneError("");
@@ -383,7 +383,11 @@ const AuthScreen: React.FC = () => {
                 secureTextEntry
               />
               {isSignUp && !passwordError && (
-                <Text variant="caption" color="tertiary" style={styles.helperText}>
+                <Text
+                  variant="caption"
+                  color="tertiary"
+                  style={styles.helperText}
+                >
                   Password must be at least 10 characters long
                 </Text>
               )}
